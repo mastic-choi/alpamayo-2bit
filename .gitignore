@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+results/traj/*.npz
+docs/superpowers/
+
+# PhysicalAI-AV results, figures and videos stay local (dataset license); only Argoverse 2 outputs are tracked
+results/*
+!results/av2/
+!results/packed_sizes.json
+figures/*
+!figures/av2/
+!figures/README.md
+!figures/layer_bytes.png
+!figures/memory_bars.png
+!figures/memory_timeline.png
+videos/*
+!videos/av2/

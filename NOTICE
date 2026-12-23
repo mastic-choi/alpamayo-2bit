@@ -1,0 +1,24 @@
+Alpamayo 1.5 2-bit (a2b)
+Copyright (c) 2026 mastic-choi. Code: MIT (see LICENSE).
+
+This repository uses or adapts the following third-party work.
+
+NVlabs/alpamayo1.5 (Apache-2.0, LICENSES/Apache-2.0.txt)
+  Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. Commit 36aeb4c5938cbc2eb2aed33b22434773da4ab639.
+  Adapted parts, each marked "Adapted from NVlabs/alpamayo1.5" in the code:
+  - a2b/data.py: get_processor (ReasoningVLA._build_tokenizer, helper.get_processor), pack_one (message and
+    chat-template steps of the inference example), load_model (from_pretrained setup)
+  - a2b/train.py: generate_cot_ids (VLM rollout part of sample_trajectories_from_data_with_vlm_rollout)
+  - a2b/evaluate.py: _sample, _teacher_cot, _build_without_bf16_mlp (same call sequence and model construction)
+
+physical-ai-av (Apache-2.0)
+  Used as a dependency to read the dataset. Not redistributed here.
+
+transformers, PyTorch, safetensors, accelerate and other Python packages
+  Dependencies. Not redistributed here.
+
+Not part of this repository:
+- Model weights: derived from nvidia/Alpamayo-1.5-10B, kept under OpenMDW-1.1 (see the Hugging Face repo
+  mastic-choi/Alpamayo-1.5-10B-W2-LoRA, which carries the license text and NVIDIA's notice).
+- Dataset: NVIDIA PhysicalAI-Autonomous-Vehicles (internal AV development only, no redistribution).
+  This repo contains no data from it; evaluation needs your own access to it.

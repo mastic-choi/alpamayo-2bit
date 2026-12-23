@@ -1,0 +1,179 @@
+{
+ "rule": "hard = top 25% on any of turn, curvature, stop, lane_change (GT only); picked = hard samples with the lowest max(w2, w2+LoRA minADE) + max |minADE - bf16|, at most n/2 per main measure; |minADE - bf16| <= tol for w2 and w2+LoRA and at least half of the GT path inside the front camera image. Selected examples, not random.",
+ "n_all": 100,
+ "n_hard": 49,
+ "picked": [
+  {
+   "scene": "e42aa296-0e5d-4733-87ec-131a82f917bc_315966265049927",
+   "clip_id": "e42aa296-0e5d-4733-87ec-131a82f917bc",
+   "t0_us": 315966265049927,
+   "hard_in": [
+    "turn",
+    "curvature",
+    "lane_change"
+   ],
+   "main": "curvature",
+   "difficulty": {
+    "turn": 8.979520797729492,
+    "curvature": 0.02947228405704883,
+    "stop": 0.3551502786718088,
+    "lane_change": 2.6032354831695557
+   },
+   "percentile": {
+    "turn": 0.78,
+    "curvature": 0.83,
+    "stop": 0.36,
+    "lane_change": 0.81
+   },
+   "min_ade_6p4": {
+    "bf16": 0.34815742367604036,
+    "w2": 0.38169410832400685,
+    "w2_lora": 0.38621539877479916
+   },
+   "score": 0.42427337387355796,
+   "why": "hard (turn, curvature, lane_change); minADE bf16 0.35, w2 0.38, w2+LoRA 0.39 m (low and close to each other among 7 hard samples)"
+  },
+  {
+   "scene": "de9cf513-a0cd-3389-bc79-3f9f6f261317_315971621899927",
+   "clip_id": "de9cf513-a0cd-3389-bc79-3f9f6f261317",
+   "t0_us": 315971621899927,
+   "hard_in": [
+    "stop"
+   ],
+   "main": "stop",
+   "difficulty": {
+    "turn": 0.5705779194831848,
+    "curvature": 0.0012189300351916816,
+    "stop": 7.867360188004189,
+    "lane_change": 0.16562846302986145
+   },
+   "percentile": {
+    "turn": 0.21,
+    "curvature": 0.24,
+    "stop": 0.88,
+    "lane_change": 0.22
+   },
+   "min_ade_6p4": {
+    "bf16": 0.19778900642552116,
+    "w2": 0.3475826603627022,
+    "w2_lora": 0.23380512817562102
+   },
+   "score": 0.4973763142998832,
+   "why": "hard (stop); minADE bf16 0.20, w2 0.35, w2+LoRA 0.23 m (low and close to each other among 7 hard samples)"
+  },
+  {
+   "scene": "4c33fc38-5e59-34f8-96ba-4e5a404d3988_315971129049927",
+   "clip_id": "4c33fc38-5e59-34f8-96ba-4e5a404d3988",
+   "t0_us": 315971129049927,
+   "hard_in": [
+    "stop"
+   ],
+   "main": "stop",
+   "difficulty": {
+    "turn": 0.5709183812141418,
+    "curvature": 0.001009348149557017,
+    "stop": 6.979350137315756,
+    "lane_change": 0.1123259887099266
+   },
+   "percentile": {
+    "turn": 0.22,
+    "curvature": 0.2,
+    "stop": 0.85,
+    "lane_change": 0.16
+   },
+   "min_ade_6p4": {
+    "bf16": 0.4579398204817191,
+    "w2": 0.3793152282968564,
+    "w2_lora": 0.4793947043841294
+   },
+   "score": 0.5580192965689921,
+   "why": "hard (stop); minADE bf16 0.46, w2 0.38, w2+LoRA 0.48 m (low and close to each other among 7 hard samples)"
+  },
+  {
+   "scene": "5589de60-1727-3e3f-9423-33437fc5da4b_315967922149927",
+   "clip_id": "5589de60-1727-3e3f-9423-33437fc5da4b",
+   "t0_us": 315967922149927,
+   "hard_in": [
+    "stop"
+   ],
+   "main": "stop",
+   "difficulty": {
+    "turn": 0.1825442910194397,
+    "curvature": 0.0006357010220205066,
+    "stop": 5.170697376984444,
+    "lane_change": 0.11210038512945175
+   },
+   "percentile": {
+    "turn": 0.08,
+    "curvature": 0.11,
+    "stop": 0.76,
+    "lane_change": 0.15
+   },
+   "min_ade_6p4": {
+    "bf16": 0.41855258289563585,
+    "w2": 0.38515649729405854,
+    "w2_lora": 0.5630908398065031
+   },
+   "score": 0.7076290967173704,
+   "why": "hard (stop); minADE bf16 0.42, w2 0.39, w2+LoRA 0.56 m (low and close to each other among 7 hard samples)"
+  },
+  {
+   "scene": "c8ec7be0-92aa-3222-946e-fbcf398c841e_315969289799927",
+   "clip_id": "c8ec7be0-92aa-3222-946e-fbcf398c841e",
+   "t0_us": 315969289799927,
+   "hard_in": [
+    "stop"
+   ],
+   "main": "stop",
+   "difficulty": {
+    "turn": 2.7305431365966797,
+    "curvature": 0.005859794593147661,
+    "stop": 6.671409654443046,
+    "lane_change": 0.44653329253196716
+   },
+   "percentile": {
+    "turn": 0.55,
+    "curvature": 0.57,
+    "stop": 0.84,
+    "lane_change": 0.51
+   },
+   "min_ade_6p4": {
+    "bf16": 0.6092853225449973,
+    "w2": 0.5485969303729042,
+    "w2_lora": 0.6878679347190602
+   },
+   "score": 0.766450546893123,
+   "why": "hard (stop); minADE bf16 0.61, w2 0.55, w2+LoRA 0.69 m (low and close to each other among 7 hard samples)"
+  },
+  {
+   "scene": "f4c94798-4d77-36ab-bdc5-c1194e5e7aff_315968013649927",
+   "clip_id": "f4c94798-4d77-36ab-bdc5-c1194e5e7aff",
+   "t0_us": 315968013649927,
+   "hard_in": [
+    "turn",
+    "curvature",
+    "lane_change"
+   ],
+   "main": "turn",
+   "difficulty": {
+    "turn": 35.327720642089844,
+    "curvature": 0.05779034200647641,
+    "stop": -0.18575426273581908,
+    "lane_change": 2.739128351211548
+   },
+   "percentile": {
+    "turn": 0.89,
+    "curvature": 0.85,
+    "stop": 0.01,
+    "lane_change": 0.82
+   },
+   "min_ade_6p4": {
+    "bf16": 0.8876577219846952,
+    "w2": 0.9552245185984349,
+    "w2_lora": 0.8525586635429687
+   },
+   "score": 1.0227913152121748,
+   "why": "hard (turn, curvature, lane_change); minADE bf16 0.89, w2 0.96, w2+LoRA 0.85 m (low and close to each other among 7 hard samples)"
+  }
+ ]
+}

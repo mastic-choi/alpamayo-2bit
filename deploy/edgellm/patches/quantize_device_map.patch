@@ -1,0 +1,10 @@
+diff --git a/tensorrt_edgellm/quantization/quantize.py b/tensorrt_edgellm/quantization/quantize.py
+--- a/tensorrt_edgellm/quantization/quantize.py
++++ b/tensorrt_edgellm/quantization/quantize.py
+@@ -558,6 +558,7 @@ def _load_model(model_dir, dtype="fp16", device="cuda"):
+                     torch_dtype=torch_dtype,
+                     trust_remote_code=True,
+                     low_cpu_mem_usage=True,
++                    device_map={"": device},  # load straight to GPU: host RAM is 9GB
+                     **_aliased_config_kwargs(model_dir),
+                 ).to(device)
