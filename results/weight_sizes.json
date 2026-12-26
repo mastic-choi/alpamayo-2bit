@@ -1,0 +1,50 @@
+{
+ "bf16": {
+  "vision": 1152776744,
+  "embed+lm_head": 2550939648,
+  "attention": 3019917312,
+  "MLP": 10871635968,
+  "other": 598272,
+  "expert+action": 4561185096
+ },
+ "w2": {
+  "vision": 1152776744,
+  "embed+lm_head": 2550939648,
+  "attention": 3019917312,
+  "other": 598272,
+  "expert+action": 4561185096,
+  "MLP": 2321547264
+ },
+ "all4": {
+  "vision": 342666728,
+  "attention": 802179072,
+  "other": 598272,
+  "expert+action": 1230839112,
+  "embed+lm_head": 677593344,
+  "MLP": 2321547264
+ },
+ "all4_expert2": {
+  "vision": 342666728,
+  "attention": 802179072,
+  "other": 598272,
+  "expert+action": 855527240,
+  "embed+lm_head": 677593344,
+  "MLP": 2321547264
+ },
+ "combo": {
+  "vision": 342666728,
+  "attention": 566249472,
+  "other": 598272,
+  "expert+action": 855527240,
+  "embed+lm_head": 478301184,
+  "MLP": 2321547264
+ },
+ "all2": {
+  "vision": 240818984,
+  "attention": 566249472,
+  "other": 598272,
+  "expert+action": 855527240,
+  "embed+lm_head": 478301184,
+  "MLP": 2321547264
+ }
+}

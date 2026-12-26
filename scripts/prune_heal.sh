@@ -19,6 +19,7 @@ if [ "$1" = smoke ]; then
   $PY -u -m a2b.evaluate run --model $M --packs $S/eval --cond w2 --low "$LOW" --lora $S/b/lora_step1.safetensors --prune temporal --keep 0.5 --out $S/eval.jsonl; echo "SMOKE prune eval rc=$?"
   exit
 fi
+bash scripts/extra.sh
 OUT=results/low_bits
 RUN=runs/combo_prune
 INIT=runs/combo/lora_step279.safetensors

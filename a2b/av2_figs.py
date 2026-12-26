@@ -1,7 +1,7 @@
-"""Figures and GIFs of the picked AV2 scenes (CPU). Contains Argoverse 2 camera images.
+"""GIFs of the picked AV2 scenes (CPU). Contains Argoverse 2 camera images.
 Images: Argoverse 2 (Argo AI), CC BY-NC-SA 4.0, https://www.argoverse.org/about.html
-    python -m a2b.av2_figs --res results/av2 --data $A/data/av2 --out figures/av2 --videos videos/av2
-Needs results/av2/{picked.json, traj/{bf16,w2,w2_lora}.npz, bf16.jsonl, w2.jsonl, w2_lora.jsonl} from a2b.av2_scenes and `a2b.evaluate traj`.
+    python -m a2b.av2_figs --res results/av2 --data $A/data/av2 --videos videos/av2
+Needs results/av2/{picked.json, traj/{bf16,w2,w2_lora}.npz} from a2b.av2_scenes and `a2b.evaluate traj`.
 Camera: ring_front_center, pinhole without distortion (as av2-api), frame convention as in camera_figs (p_cam = R^T (p_ego - t))."""
 import argparse
 import json
@@ -17,10 +17,8 @@ import scipy.spatial.transform as spt  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from a2b.av2 import VAL, fetch, ls  # noqa: E402
-from a2b.av2_scenes import CONDS, hard_keys, load_all  # noqa: E402
 from a2b.camera_figs import DT, Overlay, _timeline  # noqa: E402
-from a2b.figures import COLORS, _name, bev, load_traj  # noqa: E402
-from a2b.metrics import bootstrap_ci  # noqa: E402
+from a2b.figures import bev, load_traj  # noqa: E402
 
 CAM = "ring_front_center"
 ATTR = "Images: Argoverse 2 (Argo AI), CC BY-NC-SA 4.0"
@@ -101,71 +99,16 @@ def scene_gif(rig, frames, tss, t0_ns, tr, i, title: str, path: Path) -> None:
     print(path, f"{path.stat().st_size / 1e6:.2f} MB", flush=True)
 
 
-def grid_png(items, titles, path: Path) -> None:
-    cols = (len(items) + 1) // 2
-    fig, axs = plt.subplots(2, cols, figsize=(4 * cols, 11.2), squeeze=False)
-    for ax in axs.ravel()[len(items):]:
-        ax.axis("off")
-    for ax, (rig, frame, tr, i), t in zip(axs.ravel(), items, titles):
-        Overlay(ax, frame, rig, tr, i, compact=True, legend_fs=14, cot=False).update(tr["gt"][i].shape[0], label="")
-        ax.set_title(t, fontsize=10)
-    fig.subplots_adjust(0.005, 0.03, 0.995, 0.95, 0.01, 0.08)
-    fig.suptitle("Selected hard AV2 scenes where w2 and w2+LoRA stay close to bf16 and GT (selected examples, not random)", fontsize=12)
-    _tag(fig, ATTR)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=90)
-    plt.close(fig)
-
-
-def bev_grid_png(tr, titles, path: Path) -> None:
-    cols = (len(titles) + 1) // 2
-    fig, axs = plt.subplots(2, cols, figsize=(4.5 * cols, 10), squeeze=False)
-    for ax in axs.ravel()[len(titles):]:
-        ax.axis("off")
-    for i, (ax, t) in enumerate(zip(axs.ravel(), titles)):
-        bev(ax, tr, i, title_prefix=f"#{i} ")
-        ax.set_title(f"{t}\n" + ax.get_title(), fontsize=8)
-    axs[0, 0].legend(fontsize=7)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=130, bbox_inches="tight")
-    plt.close(fig)
-
-
-def minade_png(res: Path, packs: str, path: Path) -> None:
-    rows = {}
-    for c, f in (("bf16", "bf16"), ("w2", "w2"), ("w2+lora", "w2_lora"), ("deploy_int8+lora", "deploy_int8_lora")):
-        if (res / f"{f}.jsonl").exists():
-            rows[c] = {(r["clip_id"], r["t0_us"]): r["min_ade_6p4"] for r in map(json.loads, (res / f"{f}.jsonl").read_text().splitlines())}
-    hard = hard_keys(load_all(packs))
-    fig, ax = plt.subplots(figsize=(7, 4))
-    for j, (name, sel) in enumerate((("all 100 samples", lambda k: True), ("hard subset", lambda k: k in hard))):
-        for i, (c, r) in enumerate(rows.items()):
-            m, lo, hi = bootstrap_ci(np.array([v for k, v in r.items() if sel(k)]))
-            ax.bar(j * (len(rows) + 1) + i, m, yerr=[[m - lo], [hi - m]], color=COLORS.get(c, "tab:gray"), capsize=3,
-                   label=_name(c) if j == 0 else None)
-            ax.text(j * (len(rows) + 1) + i, hi, f"{m:.2f}", ha="center", va="bottom", fontsize=8)
-        ax.text(j * (len(rows) + 1) + (len(rows) - 1) / 2, -0.12, name, ha="center", va="top", fontsize=9, transform=ax.get_xaxis_transform())
-    ax.set_xticks([])
-    ax.set_ylabel("minADE@6.4s [m], mean and 95% CI")
-    ax.legend(fontsize=8)
-    ax.set_title("Argoverse 2 val, 100 samples (mean over the same samples per bar group)", fontsize=9)
-    fig.savefig(path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--res", default="results/av2")
-    ap.add_argument("--packs", default="packs/av2")
     ap.add_argument("--data", required=True)
-    ap.add_argument("--out", default="figures/av2")
     ap.add_argument("--videos", default="videos/av2")
     a = ap.parse_args()
-    res, root, out = Path(a.res), Path(a.data), Path(a.out)
+    res, root = Path(a.res), Path(a.data)
     tr = load_traj(res)
     picked = json.loads((res / "picked.json").read_text())["picked"]
     assert [str(s) for s in tr["scenes"]] == [p["scene"] for p in picked]
-    items, titles = [], []
     for i, p in enumerate(picked):
         t0_ns = p["t0_us"] * 1000
         rig = Rig(root, p["clip_id"])
@@ -173,11 +116,6 @@ def main() -> None:
         a_ = {c: float(np.linalg.norm(tr[c]["pred"][i] - tr["gt"][i][None, :, :2], axis=-1).mean(-1).min()) for c in CONDS_TR}
         title = f"#{i} {', '.join(p['hard_in'])}: minADE bf16 {a_['bf16']:.2f} | w2 {a_['w2']:.2f} | w2+LoRA {a_['w2+lora']:.2f} m"
         scene_gif(rig, frames, tss, t0_ns, tr, i, title, Path(a.videos) / f"av2_{i}.gif")
-        items.append((rig, frames[-1], tr, i))
-        titles.append(", ".join(p["hard_in"]))
-    grid_png(items, [f"#{i} {t}" for i, t in enumerate(titles)], out / "av2_grid.png")
-    bev_grid_png(tr, titles, out / "av2_bev_grid.png")
-    minade_png(res, a.packs, out / "av2_minade.png")
 
 
 CONDS_TR = ("bf16", "w2", "w2+lora")

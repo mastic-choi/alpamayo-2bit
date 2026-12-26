@@ -30,8 +30,6 @@
 
 <sub>peak는 LoRA(0.14 GiB)를 붙이고 후보 1개씩 돌린 값입니다. `nvidia-smi`는 CUDA context를 포함한 프로세스 메모리입니다.</sub>
 
-<a href="./"><img src="figures/memory_bars.png" width="100%"></a>
-
 <a href="./"><img src="figures/memory_timeline.png" width="100%"></a>
 
 <sub>16 GiB 한도 시연 중 메모리. load → prefill → CoT decode → diffusion 순서입니다.</sub>
@@ -72,14 +70,8 @@ BF16 대비 짝지은 차이는 2-bit가 Δ minADE −0.067 [−0.295, 0.150], �
 | MLP 2-bit + LoRA(AV2) | 49 | 2.429 [1.889, 2.994] | +0.072 [−0.151, 0.324] |
 | `deploy_int8` + LoRA(AV2) | 49 | 2.506 [1.964, 3.070] | +0.148 [−0.072, 0.405] |
 
-<a href="./"><img src="figures/av2/av2_minade.png" width="100%"></a>
-
-<sub>전체 100개와 어려운 하위 집합의 평균 minADE@6.4s. 막대는 95% CI입니다. 표 전체는 [`results/av2/summary.md`](results/av2/summary.md).</sub>
-
 #### Selected hard scenes
 아래는 **골라 낸 예시**이고 무작위 샘플이 아닙니다. 어려운 장면(위 49개) 중에서 2-bit와 2-bit+LoRA의 minADE가 BF16과 0.15 m 이내이고, GT 경로의 절반 이상이 앞 카메라에 보이는 것을 minADE가 낮은 순으로 6개 골랐습니다(조건을 만족하는 장면은 7개뿐이었고, 정지 장면이 4개입니다). 고른 이유와 값은 [`results/av2/picked.json`](results/av2/picked.json)에 있습니다. 위 표는 이 예시가 아니라 전체 샘플과 어려운 하위 집합의 결과입니다. 어려운 장면 전체에서는 2-bit가 BF16보다 평균 0.095 m 나쁩니다(CI는 0을 포함).
-
-<a href="./"><img src="figures/av2/av2_grid.png" width="100%"></a>
 
 <table>
 <tr><td><img src="videos/av2/av2_0.gif" width="100%"></td><td><img src="videos/av2/av2_5.gif" width="100%"></td></tr>
@@ -87,7 +79,7 @@ BF16 대비 짝지은 차이는 2-bit가 Δ minADE −0.067 [−0.295, 0.150], �
 <tr><td><img src="videos/av2/av2_3.gif" width="100%"></td><td><img src="videos/av2/av2_4.gif" width="100%"></td></tr>
 </table>
 
-<sub>선택된 예시. 앞 카메라 영상(t0 이전 1.5초) 뒤에 궤적이 자라납니다. 흰 점선 = GT, 파랑 = BF16, 빨강 = 2-bit, 초록 = 2-bit+LoRA(굵은 선은 후보 6개 중 GT에 가장 가까운 것), 점은 1초 간격입니다. BEV는 [`figures/av2/av2_bev_grid.png`](figures/av2/av2_bev_grid.png).</sub>
+<sub>선택된 예시. 앞 카메라 영상(t0 이전 1.5초) 뒤에 궤적이 자라납니다. 흰 점선 = GT, 파랑 = BF16, 빨강 = 2-bit, 초록 = 2-bit+LoRA(굵은 선은 후보 6개 중 GT에 가장 가까운 것), 점은 1초 간격입니다.</sub>
 
 Images: [Argoverse 2](https://www.argoverse.org/av2.html) (Argo AI), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). © 2021 Argo AI, LLC. License terms: [Argoverse Terms of Use](https://www.argoverse.org/about.html). The images were cropped, downscaled and overlaid with trajectories.
 

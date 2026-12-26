@@ -152,64 +152,6 @@ def train_curve(log: Path, out: Path) -> None:
     _save(fig, out / "train_curve.png")
 
 
-def _sizes(sizes_path: Path) -> dict:
-    return json.loads(sizes_path.read_text())  # {"w4": bytes, "w3": bytes, "w2": bytes, "w2_down16": bytes?}
-
-
-NONMLP_BYTES = (22.16e9 - 10.88e9)  # bf16 model minus the LM MLP (params from the safetensors header)
-
-
-def memory_bars(demo: dict | None, sizes: dict, out: Path) -> None:
-    lora_bytes = 37.7e6 * 2
-    vals = {"bf16": 22.16e9 / GIB, "w4": (NONMLP_BYTES + sizes["w4"]) / GIB, "w3": (NONMLP_BYTES + sizes["w3"]) / GIB,
-            "w2": (NONMLP_BYTES + sizes["w2"]) / GIB, "w2+lora": (NONMLP_BYTES + sizes["w2"] + lora_bytes) / GIB}
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    for i, (c, v) in enumerate(vals.items()):
-        ax.bar(i, v, 0.6, color=COLORS[c])
-        ax.text(i, v + 0.2, f"{v:.1f}", ha="center", fontsize=9)
-    ax.axhline(16, color="black", ls="--")
-    ax.text(len(vals) - 0.5, 16.2, "16 GiB cap", ha="right", fontsize=9)
-    ax.axhline(24, color="gray", ls=":")
-    ax.text(len(vals) - 0.5, 24.2, "24 GiB (official minimum)", ha="right", fontsize=9, color="gray")
-    if demo:
-        i = list(vals).index("w2+lora")
-        ax.plot(i + 0.38, demo["max_memory_allocated_gib"], "k^", label=f"demo16 peak allocated {demo['max_memory_allocated_gib']:.1f}")
-        if demo.get("nvidia_smi_pid_mib"):
-            ax.plot(i + 0.38, demo["nvidia_smi_pid_mib"] / 1024, "kv", label=f"demo16 nvidia-smi {demo['nvidia_smi_pid_mib'] / 1024:.1f}")
-        bc = demo.get("bf16_check")
-        if bc:
-            ax.text(0, 12, "OOM at 16 GiB" if bc.get("oom") else ("loaded" if bc.get("loaded") else "failed"),
-                    ha="center", color="white", fontsize=10, rotation=90)
-        ax.legend(loc="center right", bbox_to_anchor=(1, 0.62))
-    ax.set_xticks(range(len(vals)), [_name(c) for c in vals])
-    ax.set_ylabel("weight memory [GiB]")
-    ax.set_ylim(0, 27)
-    ax.set_title("Weight memory per condition (measured packed MLP size + bf16 rest)")
-    _save(fig, out / "memory_bars.png")
-
-
-def layer_bytes(sizes: dict, out: Path) -> None:
-    parts = {"MLP": (10.88e9, sizes["w2"]), "attention": (3.0e9, 3.0e9), "embed+lm_head": (2.6e9, 2.6e9),
-             "vision": (1.2e9, 1.2e9), "expert+action": (4.6e9, 4.6e9)}
-    cols = ["tab:red", "tab:blue", "tab:olive", "tab:cyan", "tab:gray"]
-    fig, ax = plt.subplots(figsize=(4.8, 4.8))
-    for k in range(2):
-        bottom = 0
-        for (name, vals), col in zip(parts.items(), cols):
-            v = vals[k] / GIB
-            ax.bar(k, v, 0.55, bottom=bottom, color=col, label=name if k == 0 else None)
-            if v > 0.8:
-                ax.text(k, bottom + v / 2, f"{v:.1f}", ha="center", va="center", color="white", fontsize=12)
-            bottom += v
-        ax.text(k, bottom + 0.3, f"{bottom:.1f} GiB", ha="center", fontsize=13, weight="bold")
-    ax.set_xticks([0, 1], ["bf16", "w2"], fontsize=13)
-    ax.set_ylim(0, 23)
-    ax.set_ylabel("GiB")
-    ax.legend(loc="upper right", fontsize=10.5)
-    ax.set_title("Where the bytes are")
-    _save(fig, out / "layer_bytes.png")
-
-
 def memory_timeline(demo: dict, out: Path) -> None:
     tl = demo["timeline"]
     t = np.array([r["t"] for r in tl])
@@ -334,9 +276,6 @@ def main() -> None:
     if (res / "train_log.jsonl").exists():
         train_curve(res / "train_log.jsonl", out)
     demo = json.loads((res / "demo16.json").read_text()) if (res / "demo16.json").exists() else None
-    sizes = _sizes(res / "packed_sizes.json")
-    memory_bars(demo, sizes, out)
-    layer_bytes(sizes, out)
     if demo:
         memory_timeline(demo, out)
         console = (res / "demo16_console.log").read_text() if (res / "demo16_console.log").exists() else ""

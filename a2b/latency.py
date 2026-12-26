@@ -31,21 +31,10 @@ def _check(device="cuda"):
     print("kernel check ok", flush=True)
 
 
-def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--model", required=True)
-    p.add_argument("--pack", required=True)
-    p.add_argument("--reps", type=int, default=10)
-    p.add_argument("--out", required=True)
-    a = p.parse_args()
-    from a2b.data import load_model, load_pack
-    from a2b.evaluate import _layers, _sample
-    from a2b.kernel import use_kernel
-    from a2b.quant import quantize_layers
+def timer(model, pack, reps: int = 10):
+    """measure(label) -> median ms per stage over `reps` runs of one candidate."""
+    from a2b.evaluate import _sample
 
-    _check()
-    model = load_model(a.model)
-    pack = load_pack(Path(a.pack))
     calls, start = [], []
 
     def pre(*_):
@@ -64,7 +53,7 @@ def main() -> None:
 
     def measure(label):
         rows = []
-        for i in range(a.reps + 2):  # 처음 2번은 버린다
+        for i in range(reps + 2):  # 처음 2번은 버린다
             calls.clear()
             torch.cuda.synchronize()
             t0 = time.perf_counter()
@@ -83,6 +72,25 @@ def main() -> None:
         torch.cuda.reset_peak_memory_stats()
         return med
 
+    return measure
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", required=True)
+    p.add_argument("--pack", required=True)
+    p.add_argument("--reps", type=int, default=10)
+    p.add_argument("--out", required=True)
+    a = p.parse_args()
+    from a2b.data import load_model, load_pack
+    from a2b.evaluate import _layers
+    from a2b.kernel import use_kernel
+    from a2b.quant import quantize_layers
+
+    _check()
+    model = load_model(a.model)
+    pack = load_pack(Path(a.pack))
+    measure = timer(model, pack, a.reps)
     result = {"gpu": torch.cuda.get_device_name(0), "bf16": measure("bf16")}
     quantize_layers(_layers(model), "w2", lora_r=0)
     result["w2_pytorch"] = measure("w2_pytorch")

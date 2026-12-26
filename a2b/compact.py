@@ -98,11 +98,16 @@ def load(path: str, device: str = "cuda", kernel: bool = True):
 def demo(a: argparse.Namespace) -> None:
     """메모리 한도 안에서 후보 1개씩. 한도는 PyTorch 몫이고 CUDA context 는 따로 든다 (process_gib 에는 들어 있다)."""
     from a2b.data import load_pack
-    from a2b.evaluate import _gpu_mem_of_this_pid, _pack_files, _row, _sample
+    from a2b.evaluate import _gpu_mem_of_this_pid, _mark_phases, _pack_files, _row, _sample, _Timeline
+    from a2b.latency import timer
 
     gib = 2**30
     torch.cuda.set_per_process_memory_fraction(a.cap_gib * gib / torch.cuda.get_device_properties(0).total_memory)
+    tl = _Timeline()
+    tl.start()
     model = load(a.dir)
+    tl.phase = "idle"
+    _mark_phases(model, tl)
     rep = {"cap_gib": a.cap_gib, "prune": a.prune, "keep": a.keep if a.prune else 1.0,
            "weights_gib": sum(t.numel() * t.element_size() for t in [*model.parameters(), *model.buffers()]) / gib,
            "load_peak_gib": torch.cuda.max_memory_allocated() / gib}
@@ -118,15 +123,24 @@ def demo(a: argparse.Namespace) -> None:
         t = time.time()
         xy, cots, anchor = _sample(model, pack, 1, 1, 0, idx)
         row = _row(pack, xy, cots, anchor, "compact", 1, time.time() - t)
+        tl.phase = "idle"
         rep["samples"].append({k: row[k] for k in ("clip_id", "t0_us", "min_ade_6p4", "cot_fail", "cot", "sec")})
         print(f"{f.name} minADE={row['min_ade_6p4']:.3f} {row['sec']:.1f}s {cots[0]}", flush=True)
+    tl.stop()
     mib = _gpu_mem_of_this_pid()
     rep.update(peak_gib=torch.cuda.max_memory_allocated() / gib, reserved_gib=torch.cuda.max_memory_reserved() / gib,
                process_gib=mib / 1024 if mib else None)
     print(json.dumps({k: v for k, v in rep.items() if k != "samples"}), flush=True)
-    if a.report:
-        Path(a.report).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.report).write_text(json.dumps(rep, indent=1, ensure_ascii=False))
+    rep["timeline"] = tl.rows
+
+    def write():
+        if a.report:
+            Path(a.report).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.report).write_text(json.dumps(rep, indent=1, ensure_ascii=False))
+
+    write()  # keep the memory numbers if the timing below fails
+    rep["latency_ms"] = timer(model, load_pack(_pack_files(a.packs)[0]))("latency")
+    write()
 
 
 def main() -> None:
