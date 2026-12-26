@@ -74,7 +74,8 @@ class KernelLinear(nn.Module):
 def use_kernel(root) -> int:
     """root 안의 2/4-bit QuantLinear 를 KernelLinear 로 바꾼다 (8-bit, 나누어떨어지지 않는 크기는 그대로). 바꾼 수를 돌려준다."""
     n = 0
-    for parent in list(root.modules()):
+    # QuantLinear 를 목록에 담으면 다 바꿀 때까지 옛 weight 가 남아 메모리가 두 배로 든다
+    for parent in [p for p in root.modules() if not isinstance(p, QuantLinear)]:
         for name, m in list(parent.named_children()):
             if isinstance(m, QuantLinear) and supported(m):
                 setattr(parent, name, KernelLinear(m))

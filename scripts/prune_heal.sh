@@ -24,6 +24,7 @@ RUN=runs/combo_prune
 INIT=runs/combo/lora_step279.safetensors
 [ -f $INIT ] || { echo "$(date) no finished combo LoRA"; exit 1; }
 LOW=$(cat runs/combo/spec.txt)
+AWQ=$(cat runs/awq/use.txt 2>/dev/null)  # "--awq 파일" 또는 빈 값 (scripts/awq.sh)
 mkdir -p $RUN
 [ -s $RUN/mode.txt ] || $PY -c "
 from a2b.choose import load
@@ -36,7 +37,7 @@ run() {
   n=$1; shift
   for try in 1 2 3; do
     echo "$(date) $n try $try"
-    $PY -u -m a2b.evaluate run --model $M --packs $A/packs/av2 --cond w2 --low "$LOW" --prune $MODE --keep 0.5 --out $OUT/$n.jsonl "$@" >> $OUT/$n.log 2>&1; rc=$?
+    $PY -u -m a2b.evaluate run --model $M --packs $A/packs/av2 --cond w2 --low "$LOW" $AWQ --prune $MODE --keep 0.5 --out $OUT/$n.jsonl "$@" >> $OUT/$n.log 2>&1; rc=$?
     echo "$(date) $n rc=$rc"
     [ $rc = 0 ] && break
   done
@@ -46,7 +47,7 @@ for try in 1 2; do
   [ -f $RUN/lora_step279.safetensors ] && break
   R="--init $INIT"; [ -f $RUN/state.pt ] && R=--resume
   echo "$(date) train try $try"
-  $PY -u -m a2b.train train --model $M --packs $A/packs/av2_train --cot $COT --config w2 --low "$LOW" --prune $MODE --keep 0.5 --out $RUN $R >> $RUN/train.log 2>&1; rc=$?
+  $PY -u -m a2b.train train --model $M --packs $A/packs/av2_train --cot $COT --config w2 --low "$LOW" $AWQ --prune $MODE --keep 0.5 --out $RUN $R >> $RUN/train.log 2>&1; rc=$?
   echo "$(date) train rc=$rc"
 done
 [ -f $RUN/lora_step279.safetensors ] || { echo "$(date) training did not finish"; exit 1; }

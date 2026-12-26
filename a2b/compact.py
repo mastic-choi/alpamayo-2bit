@@ -37,7 +37,7 @@ def rest_state(model) -> dict[str, torch.Tensor]:
     return {k: t for k, t in model.state_dict().items() if k not in packed}
 
 
-def save(model_dir: str, low: str, lora: str | None, out: str) -> None:
+def save(model_dir: str, low: str, lora: str | None, out: str, awq: str | None = None) -> None:
     from a2b.data import load_model
 
     out = Path(out)
@@ -46,6 +46,10 @@ def save(model_dir: str, low: str, lora: str | None, out: str) -> None:
     _small_files(Path(json.loads((Path(model_dir) / "config.json").read_text())["vlm_name_or_path"]), out / "vlm")
     model = load_model(model_dir)
     layers = model.vlm.model.language_model.layers
+    if awq:  # ends up in the packed weights and the norms of rest.safetensors, so load needs nothing
+        from a2b.awq import apply
+
+        print(f"awq: {apply(model, awq, low)} groups", flush=True)
     quantize_layers(layers, "w2", lora_r=0)
     for parts, bits in heal.parse(low):
         quantize_named(model, parts, bits=bits)
@@ -53,7 +57,7 @@ def save(model_dir: str, low: str, lora: str | None, out: str) -> None:
     save_file({k: t.detach().cpu().clone().contiguous() for k, t in rest_state(model).items()}, str(out / "rest.safetensors"))
     if lora:
         save_file({k: t.to(torch.bfloat16) for k, t in load_file(lora).items()}, str(out / "lora.safetensors"))
-    (out / "compact.json").write_text(json.dumps({"mlp": "w2", "low": low, "lora": bool(lora)}))  # last: marks a complete folder
+    (out / "compact.json").write_text(json.dumps({"mlp": "w2", "low": low, "lora": bool(lora), "awq": bool(awq)}))  # last: marks a complete folder
     for f in sorted(out.glob("*.safetensors")):
         print(f"{f.name} {f.stat().st_size / 2**30:.3f} GiB", flush=True)
 
@@ -132,6 +136,7 @@ def main() -> None:
     s.add_argument("--model", required=True)
     s.add_argument("--low", required=True, help="MLP 밖의 bit (a2b/heal.py)")
     s.add_argument("--lora")
+    s.add_argument("--awq", help="scales the LoRA was trained with")
     s.add_argument("--out", required=True)
     d = sub.add_parser("demo")
     d.add_argument("--dir", required=True)
@@ -142,7 +147,7 @@ def main() -> None:
     d.add_argument("--keep", type=float, default=0.5)
     d.add_argument("--report")
     a = p.parse_args()
-    save(a.model, a.low, a.lora, a.out) if a.cmd == "save" else demo(a)
+    save(a.model, a.low, a.lora, a.out, a.awq) if a.cmd == "save" else demo(a)
 
 
 if __name__ == "__main__":

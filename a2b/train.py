@@ -229,6 +229,10 @@ def train(args) -> None:
     for p in model.parameters():
         p.requires_grad_(False)
     layers = _lm_layers(model)
+    if args.awq:
+        from a2b.awq import apply
+
+        print(f"awq: {apply(model, args.awq, args.low)} groups", flush=True)
     quantize_layers(layers, args.config, lora_r=32, lora_alpha=64, teacher=True)
     if args.low:
         print(f"low {args.low}: {heal.convert(model, args.low)} modules", flush=True)
@@ -334,6 +338,7 @@ def main() -> None:
     t.add_argument("--max-steps", type=int, default=None)
     t.add_argument("--resume", action="store_true")
     t.add_argument("--low", default="", help="MLP 밖을 낮추는 spec (a2b/heal.py)")
+    t.add_argument("--awq", help="scales from a2b.awq, used on the 2-bit parts; the LoRA then only fits a model with the same scales")
     t.add_argument("--init", help="start from this LoRA file")
     t.add_argument("--prune", choices=["temporal", "random"], help="the student sees only --keep of the image tokens")
     t.add_argument("--keep", type=float, default=0.5)

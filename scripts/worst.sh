@@ -18,18 +18,19 @@ if [ -z "$1" ]; then
   draw "original=$W/bf16.npz" "4-bit mixed=$W/all4.npz" "all 2-bit=$W/all2.npz"
   exit
 fi
+AWQ=$(cat runs/awq/use.txt 2>/dev/null)  # "--awq 파일" 또는 빈 값 (scripts/awq.sh)
 OLD=$W/scenes.why.json; W=$W/healed_$1
 LOW=$(cat runs/combo/spec.txt 2>/dev/null); LORA=$(ls -v runs/combo/lora_step*.safetensors 2>/dev/null | tail -1)
 case $1 in
   mix) pick --old $OLD --old-run w2_all4 --runs $R/combo_lora.jsonl
-    t before --cond w2 --low "$LOW"
-    t after --cond w2 --low "$LOW" --lora $LORA ;;
+    t before --cond w2 --low "$LOW" $AWQ
+    t after --cond w2 --low "$LOW" $AWQ --lora $LORA ;;
   prune50) P="--prune $(cat runs/combo_prune/mode.txt)" || exit 1
     pick --old $OLD --old-run w2_all4 --runs $R/combo_prune50_lora.jsonl
-    t before --cond w2 --low "$LOW" --lora $LORA $P
-    t after --cond w2 --low "$LOW" --lora runs/combo_prune/lora_step279.safetensors $P ;;
+    t before --cond w2 --low "$LOW" $AWQ --lora $LORA $P
+    t after --cond w2 --low "$LOW" $AWQ --lora runs/combo_prune/lora_step279.safetensors $P ;;
   all2) pick --old $OLD --old-run w2_all2 --runs $R/compact_all2.jsonl
-    t before --cond w2 --low $ALL:2
+    t before --cond w2 --low $ALL:2 $AWQ
     t after --cond w2 --compact compact/all2 ;;
   *) echo "unknown: $1"; exit 1 ;;
 esac

@@ -10,19 +10,20 @@ export PYTHONPATH=$PWD:$PYTHONPATH
 P=$A/packs/av2
 nvcc -O3 --use_fast_math -arch=sm_86 -shared -Xcompiler -fPIC kernel/gemv_lowbit.cu -o kernel/gemv_lowbit.so || exit 1
 if [ "$1" = smoke ]; then
-  LOW="kv,qo:4;vision:4;lm_head:4;embed:4;expert:2"
+  AWQ=; LOW="kv,qo:4;vision:4;lm_head:4;embed:4;expert:2"
   LORA=/tmp/smoke_prune/b/lora_step1.safetensors; [ -f $LORA ] && LORA="--lora $LORA" || LORA=
   D=compact/smoke; R=results/compact_smoke; N=2; MODE=temporal; rm -rf $D $R
   rm -f /tmp/smoke_prune/*/state.pt  # /tmp 는 RAM 이다
 else
   LOW=$(cat runs/combo/spec.txt) || exit 1
+  AWQ=$(cat runs/awq/use.txt 2>/dev/null)  # "--awq 파일" 또는 빈 값 (scripts/awq.sh)
   LORA=runs/combo_prune/lora_step279.safetensors; MODE=$(cat runs/combo_prune/mode.txt)
   [ -f $LORA ] || { echo "$(date) no pruned LoRA, using the healed one"; LORA=runs/combo/lora_step279.safetensors; MODE=${MODE:-temporal}; }
   [ -f $LORA ] || { echo "$(date) no LoRA"; exit 1; }
   LORA="--lora $LORA"; D=compact/combo; R=results/compact; N=10
 fi
 $PY -c "from a2b.latency import _check; _check()"; rc=$?; echo "$(date) COMPACT kernel check rc=$rc"
-[ -f $D/compact.json ] || { $PY -u -m a2b.compact save --model $M --low "$LOW" $LORA --out $D; rc=$?; echo "$(date) COMPACT save rc=$rc"; }
+[ -f $D/compact.json ] || { $PY -u -m a2b.compact save --model $M --low "$LOW" $AWQ $LORA --out $D; rc=$?; echo "$(date) COMPACT save rc=$rc"; }
 $PY -u -m a2b.compact demo --dir $D --packs $P --n $N --cap-gib 6.5 --report $R/full.json; rc=$?; echo "$(date) COMPACT demo all tokens rc=$rc"
 $PY -u -m a2b.compact demo --dir $D --packs $P --n $N --cap-gib 6.5 --prune $MODE --report $R/prune50.json; rc=$?; echo "$(date) COMPACT demo prune50 rc=$rc"
 [ "$1" = smoke ] && { rm -rf $D /tmp/smoke_prune; exit; }

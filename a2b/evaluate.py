@@ -19,11 +19,16 @@ def _layers(model):
     return model.vlm.model.language_model.layers
 
 
-def _prepare(model, cond: str, lora: str | None, low: str | None = None) -> None:
+def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: str | None = None) -> None:
     from safetensors.torch import load_file
 
     from a2b.quant import fake_quant_named, materialize_cache, quantize_layers
 
+    if awq:
+        from a2b.awq import apply
+
+        assert cond != "bf16", "--awq needs a quantized cond"
+        print(f"awq: {apply(model, awq, low or '')} groups", flush=True)
     if cond != "bf16":
         quantize_layers(_layers(model), "w2" if cond in DEPLOY else cond, lora_r=0)  # deploy_*: MLP is w2
         # dequantize once and merge the adapter on the fly; same numbers as packed, no extra GPU copies
@@ -156,7 +161,7 @@ def _load(a: argparse.Namespace):
         model = compact.load(a.compact)
     else:
         model = load_model(a.model)
-        _prepare(model, a.cond, a.lora, a.low)
+        _prepare(model, a.cond, a.lora, a.low, a.awq)
     if a.prune:
         from a2b.prune import install
 
@@ -193,7 +198,7 @@ def run(a: argparse.Namespace) -> None:
             row["lora"] = True
         if a.prune:
             row["removed_tokens"] = model._prune_state["removed"]
-        for tag in (a.low, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, a.tag):
+        for tag in (a.low, "awq" if a.awq else None, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, a.tag):
             if tag:
                 row["cond"] += "+" + tag
         with open(out, "a") as fo:
@@ -613,6 +618,7 @@ def main() -> None:
     s.add_argument("--keep", type=float, default=0.5)
     s.add_argument("--tag", help="extra label, e.g. f1 for one-frame packs")
     s.add_argument("--low", help="parts:bits, e.g. kv,qo:2 (parts from quant.PARTS)")
+    s.add_argument("--awq", help="scales from a2b.awq, used on the 2-bit parts")
     s.add_argument("--compact", help="folder written by a2b.compact: the real packed model; --cond, --low, --lora only label the rows")
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
@@ -626,6 +632,7 @@ def main() -> None:
     common(s)
     s.add_argument("--scenes", required=True, help="json list of pack file stems")
     s.add_argument("--low", help="as in run")
+    s.add_argument("--awq", help="as in run")
     s.add_argument("--compact", help="as in run")
     s.add_argument("--prune", choices=["temporal", "random"])
     s.add_argument("--keep", type=float, default=0.5)
