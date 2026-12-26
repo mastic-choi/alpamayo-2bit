@@ -39,3 +39,4 @@ run combo_lora --cond w2 --low "$LOW" --lora $L
 $PY -m a2b.evaluate summary $OUT/*.jsonl > $OUT/summary.md
 $PY -m a2b.breakdown --packs $A/packs/av2 --base $OUT/bf16.jsonl --hard $A/results/av2/hard.json $OUT/*.jsonl > $OUT/breakdown.md 2>&1
 echo "$(date) ALL DONE"
+bash scripts/worst.sh mix

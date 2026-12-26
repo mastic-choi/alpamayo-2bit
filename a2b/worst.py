@@ -22,9 +22,22 @@ def pick_worst(base: dict, runs: dict[str, dict], n: int) -> dict[str, str]:
     return out
 
 
+def add_healed(old: dict[str, str], new: dict[str, str]) -> dict[str, str]:
+    """Worst scenes before healing, then those after it; a scene in both is listed once and says so."""
+    out = {k: f"{v} before healing" for k, v in old.items()}
+    for k, v in new.items():
+        out[k] = f"{out[k]} and {v} after healing" if k in out else f"{v} after healing"
+    return out
+
+
 def pick(a) -> None:
     load = lambda p: {f"{r['clip_id']}_{r['t0_us']}": r["min_ade_6p4"] for r in map(json.loads, Path(p).read_text().splitlines())}
-    got = pick_worst(load(a.base), {Path(p).stem: load(p) for p in a.runs}, a.n)
+    base, runs = load(a.base), {Path(p).stem: load(p) for p in a.runs}
+    assert all(r.keys() == base.keys() for r in runs.values()), "unfinished evaluation"
+    got = pick_worst(base, runs, a.n)
+    if a.old:
+        old = json.loads(Path(a.old).read_text())
+        got = add_healed({k: v for k, v in old.items() if v == a.old_run}, got)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(list(got)))
     Path(a.out).with_suffix(".why.json").write_text(json.dumps(got, indent=1))
@@ -98,6 +111,8 @@ def main() -> None:
     s.add_argument("--base", required=True)
     s.add_argument("--runs", nargs="+", required=True)
     s.add_argument("--n", type=int, default=4)
+    s.add_argument("--old", help=".why.json of the scenes picked before healing, to draw them again")
+    s.add_argument("--old-run", help="only the old scenes picked for this run")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=pick)
     s = sub.add_parser("draw")

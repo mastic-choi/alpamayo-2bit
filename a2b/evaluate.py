@@ -146,17 +146,10 @@ def _row(pack, pred_xy, cots, has_anchor, cond, n_cand, sec) -> dict:
     }
 
 
-def run(a: argparse.Namespace) -> None:
-    import torch
+def _load(a: argparse.Namespace):
+    """The model of `run` and `traj`: --compact, or --cond with --low and --lora; then --prune."""
+    from a2b.data import load_model
 
-    from a2b.data import load_model, load_pack
-
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    done = _done_keys(out)
-    if len(done) >= len(_pack_files(a.packs)) > 0:
-        print(f"{out}: all {len(done)} done", flush=True)
-        return
     if a.compact:
         from a2b import compact
 
@@ -164,12 +157,27 @@ def run(a: argparse.Namespace) -> None:
     else:
         model = load_model(a.model)
         _prepare(model, a.cond, a.lora, a.low)
-    if a.no_cot:
-        _skip_cot(model)
     if a.prune:
         from a2b.prune import install
 
         install(model, a.prune, a.keep)
+    return model
+
+
+def run(a: argparse.Namespace) -> None:
+    import torch
+
+    from a2b.data import load_pack
+
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = _done_keys(out)
+    if len(done) >= len(_pack_files(a.packs)) > 0:
+        print(f"{out}: all {len(done)} done", flush=True)
+        return
+    model = _load(a)
+    if a.no_cot:
+        _skip_cot(model)
     for idx, f in enumerate(_pack_files(a.packs)):
         pack = load_pack(f)
         m = pack["meta"]
@@ -564,14 +572,11 @@ def trajdiff(a: argparse.Namespace) -> None:
 
 def traj(a: argparse.Namespace) -> None:
     """Save all candidates, GT, history and CoT texts for the scenes in --scenes (same seeds as `run`)."""
-    import torch
-
-    from a2b.data import load_model, load_pack
+    from a2b.data import load_pack
 
     files = _pack_files(a.packs)
     scenes = json.loads(Path(a.scenes).read_text())
-    model = load_model(a.model)
-    _prepare(model, a.cond, a.lora, a.low)
+    model = _load(a)
     pred, gt, hist, cots_all = [], [], [], []
     for name in scenes:
         idx = [f.name for f in files].index(name + ".safetensors")
@@ -621,6 +626,9 @@ def main() -> None:
     common(s)
     s.add_argument("--scenes", required=True, help="json list of pack file stems")
     s.add_argument("--low", help="as in run")
+    s.add_argument("--compact", help="as in run")
+    s.add_argument("--prune", choices=["temporal", "random"])
+    s.add_argument("--keep", type=float, default=0.5)
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
     s.add_argument("--seed", type=int, default=0)

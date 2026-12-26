@@ -54,3 +54,4 @@ run combo_prune50_lora --lora $RUN/lora_step279.safetensors --tag after
 $PY -m a2b.evaluate summary $OUT/*.jsonl > $OUT/summary.md
 $PY -m a2b.breakdown --packs $A/packs/av2 --base $OUT/bf16.jsonl --hard $A/results/av2/hard.json $OUT/*.jsonl > $OUT/breakdown.md 2>&1
 echo "$(date) PRUNE HEAL DONE"
+bash scripts/worst.sh prune50

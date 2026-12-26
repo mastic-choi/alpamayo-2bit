@@ -28,3 +28,4 @@ for try in 1 2 3; do
 done
 $PY -m a2b.evaluate summary results/low_bits/*.jsonl > results/low_bits/summary.md
 echo "$(date) ALL2 DONE"
+bash scripts/worst.sh all2
