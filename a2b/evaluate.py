@@ -157,8 +157,13 @@ def run(a: argparse.Namespace) -> None:
     if len(done) >= len(_pack_files(a.packs)) > 0:
         print(f"{out}: all {len(done)} done", flush=True)
         return
-    model = load_model(a.model)
-    _prepare(model, a.cond, a.lora, a.low)
+    if a.compact:
+        from a2b import compact
+
+        model = compact.load(a.compact)
+    else:
+        model = load_model(a.model)
+        _prepare(model, a.cond, a.lora, a.low)
     if a.no_cot:
         _skip_cot(model)
     if a.prune:
@@ -310,27 +315,37 @@ def _gpu_mem_of_this_pid() -> int | None:
 
 
 # Adapted from NVlabs/alpamayo1.5 (Apache-2.0): Alpamayo1_5 / from_pretrained model construction
-def _build_without_bf16_mlp(model_dir: str, packed: str, lora: str, cond: str = "w2"):
-    """Load everything except the quantized weights (MLP, and the INT8 parts of deploy_*); those come from the packed file."""
+def _empty_model(model_dir: str, vlm_dir: str | None = None):
+    """Alpamayo1_5 with meta parameters (buffers are real), eval mode."""
     import torch
     from accelerate import init_empty_weights
-    from accelerate.utils import set_module_tensor_to_device
-    from safetensors import safe_open
-    from safetensors.torch import load_file
 
-    from a2b.quant import (QuantEmbedding, QuantLinear, load_lora_state_dict, load_packed, make_skeleton,
-                           quantize_named)
     from alpamayo1_5.config import Alpamayo1_5Config
     from alpamayo1_5.models.alpamayo1_5 import Alpamayo1_5
 
     config = Alpamayo1_5Config.from_pretrained(model_dir)
+    if vlm_dir:
+        config.vlm_name_or_path = vlm_dir
     config.attn_implementation = "sdpa"
     config._attn_implementation = "sdpa"  # PreTrainedModel.__init__ checks this one (default would be flash_attention_2)
     torch.set_default_dtype(torch.bfloat16)  # as from_pretrained(dtype=bf16) does while building
     with init_empty_weights():  # buffers stay real
         model = Alpamayo1_5(config)
     torch.set_default_dtype(torch.float32)
-    model.eval()
+    return model.eval()
+
+
+def _build_without_bf16_mlp(model_dir: str, packed: str, lora: str, cond: str = "w2"):
+    """Load everything except the quantized weights (MLP, and the INT8 parts of deploy_*); those come from the packed file."""
+    import torch
+    from accelerate.utils import set_module_tensor_to_device
+    from safetensors import safe_open
+    from safetensors.torch import load_file
+
+    from a2b.quant import (QuantEmbedding, QuantLinear, load_lora_state_dict, load_packed, make_skeleton,
+                           quantize_named)
+
+    model = _empty_model(model_dir)
     layers = _layers(model)
     make_skeleton(layers, "w2", device="cuda")
     if cond in DEPLOY:
@@ -593,6 +608,7 @@ def main() -> None:
     s.add_argument("--keep", type=float, default=0.5)
     s.add_argument("--tag", help="extra label, e.g. f1 for one-frame packs")
     s.add_argument("--low", help="parts:bits, e.g. kv,qo:2 (parts from quant.PARTS)")
+    s.add_argument("--compact", help="folder written by a2b.compact: the real packed model; --cond, --low, --lora only label the rows")
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
     s.add_argument("--seed", type=int, default=0)

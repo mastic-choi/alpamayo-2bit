@@ -358,3 +358,41 @@ def test_3bit_stream_roundtrip():
     s = Q.to_3bit_stream(nib, 64)
     assert s.shape == (5, 24)  # 3 bits per weight
     assert torch.equal(Q.from_3bit_stream(s, 64), nib)
+
+
+def test_lm_head_sized_linear_uses_its_lora():
+    m = Q.QuantLinear.from_linear(nn.Linear(64, 16400, bias=False), 2, 32, lora_r=4, lora_alpha=8)
+    x = torch.randn(2, 64)
+    y0 = m(x)
+    nn.init.normal_(m.lora_B)
+    assert torch.allclose(m(x) - y0, x @ m.lora_A.T @ m.lora_B.T * 2, atol=1e-3)
+    m(x).sum().backward()
+    assert m.lora_B.grad.abs().sum() > 0
+
+
+@pytest.mark.parametrize("bits", [2, 4])
+def test_low_bit_parts_match_fake_quant_and_reload(tmp_path, bits):
+    from a2b import heal
+    from a2b.compact import rest_state
+
+    model, ref = _toy(), _toy()
+    Q.quantize_named(model, "expert,lm_head,embed", bits=bits)
+    Q.fake_quant_named(ref, "expert,lm_head,embed", bits)
+    for m in (*model.expert, *ref.expert):  # as in the real model
+        m.bias.data = m.bias.data.to(torch.bfloat16).to(m.bias.dtype)
+    x, ids = torch.randn(2, 256), torch.tensor([[3, 49]])
+    emb = lambda m: m.vlm.model.language_model.embed_tokens(ids)
+    assert torch.allclose(model.expert[0](x), ref.expert[0](x), atol=1e-5)
+    assert (emb(model).float() - emb(ref)).abs().max() < 0.02  # BF16 lookup
+    Q.save_packed([], tmp_path / "p.safetensors", model)
+    fresh = _toy()
+    Q.quantize_named(fresh, "expert,lm_head,embed", skeleton=True, device="cpu", bits=bits)
+    Q.load_packed([], tmp_path / "p.safetensors", "cpu", fresh)
+    rest = rest_state(model)
+    assert sorted(rest) == ["expert.0.bias", "expert.1.bias", "vlm.k_proj.bias", "vlm.k_proj.weight"]
+    fresh.load_state_dict(rest, strict=False)
+    assert torch.equal(fresh.expert[0](x), model.expert[0](x)) and torch.equal(emb(fresh), emb(model))
+    # LoRA next to the packed weight = LoRA merged into the fake-quantized weight
+    sd = {"M.vlm.lm_head.lora_A": torch.randn(4, 256) * 0.1, "M.vlm.lm_head.lora_B": torch.randn(300, 4) * 0.1}
+    assert heal.attach(fresh, sd) == heal.merge(ref, sd) == 1
+    assert torch.allclose(fresh.vlm.lm_head(x), ref.vlm.lm_head(x), atol=1e-4)

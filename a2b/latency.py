@@ -12,18 +12,22 @@ import torch
 import torch.nn.functional as F
 
 
+@torch.no_grad()
 def _check(device="cuda"):
     from a2b.kernel import KernelLinear
     from a2b.quant import QuantLinear
 
-    for bits, group in ((2, 32), (4, 128)):
-        lin = torch.nn.Linear(512, 96, bias=False, device=device, dtype=torch.bfloat16)
-        q = QuantLinear.from_linear(lin, bits, group)
+    # MLP, attention/vision with bias, vision fc2 (group 16), lm_head
+    for bits, group, inp, out, bias in ((2, 32, 512, 96, False), (4, 128, 512, 96, False), (2, 32, 1152, 96, True),
+                                        (4, 128, 4304, 96, True), (4, 128, 512, 20000, False), (2, 32, 512, 20000, False)):
+        lin = torch.nn.Linear(inp, out, bias=bias, device=device, dtype=torch.bfloat16)
+        q = QuantLinear.from_linear(lin, bits, group, 4, 8)
+        torch.nn.init.normal_(q.lora_B, std=0.01)
         k = KernelLinear(q)
-        for shape in ((1, 1, 512), (1, 3, 512)):
+        for shape in ((1, 1, inp), (1, 3, inp)):
             x = torch.randn(shape, device=device, dtype=torch.bfloat16)
             a, b = k(x).float(), q(x).float()
-            assert a.shape == b.shape and (a - b).norm() / b.norm() < 1e-2, (bits, shape)
+            assert a.shape == b.shape and (a - b).norm() / b.norm() < 1e-2, (bits, out, shape)
     print("kernel check ok", flush=True)
 
 
@@ -87,8 +91,10 @@ def main() -> None:
     result["w2_kernel"] = measure("w2_kernel")
     from a2b.prune import install
 
-    install(model, "temporal", 0.5)
-    result["w2_kernel_prune50"] = measure("w2_kernel_prune50")
+    state = install(model, "temporal", 0.5)
+    result["w2_kernel_temporal50"] = measure("w2_kernel_temporal50")
+    state["mode"] = "random"  # no selection cost
+    result["w2_kernel_random50"] = measure("w2_kernel_random50")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False))

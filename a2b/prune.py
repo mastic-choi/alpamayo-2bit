@@ -16,23 +16,30 @@ LAMBDA, ALPHA = 0.6, 2.0
 
 
 def select_temporal(x: torch.Tensor, keep: int) -> torch.Tensor:
-    """x [frames, patches, dim] of one camera -> indices (into frames*patches) of `keep` tokens."""
-    t, p, _ = x.shape
+    """x [cams, frames, patches, dim] -> [cams, keep] indices into frames*patches. All cameras in one loop: the
+    loop is `keep` small GPU calls long, and one camera at a time costs about as much as the pruning saves."""
+    c, t, p, _ = x.shape
     x = x.float()
-    vol = ((x - x.mean(0, keepdim=True)) ** 2).sum(-1).flatten()
+    vol = ((x - x.mean(1, keepdim=True)) ** 2).sum(-1).flatten(1)
     rec = torch.exp(ALPHA * torch.arange(t, device=x.device) / t).repeat_interleave(p)
-    mm = lambda v: (v - v.min()) / (v.max() - v.min()).clamp_min(1e-6)
+
+    def mm(v):
+        lo, hi = v.amin(-1, keepdim=True), v.amax(-1, keepdim=True)
+        return (v - lo) / (hi - lo).clamp_min(1e-6)
+
     score = (mm(vol) + mm(rec)) / 2
-    flat = x.reshape(t * p, -1)
+    flat = x.reshape(c, t * p, -1)
     unit = F.normalize(flat, dim=-1)
-    pick = torch.empty(keep, dtype=torch.long, device=x.device)
-    taken = torch.zeros(t * p, dtype=torch.bool, device=x.device)
-    nearest = torch.full((t * p,), -1.0, device=x.device)  # highest cosine to anything already picked
-    i = (flat.norm(dim=-1) + LAMBDA * score).argmax()
+    cam = torch.arange(c, device=x.device)
+    pick = torch.empty(c, keep, dtype=torch.long, device=x.device)
+    taken = torch.zeros(c, t * p, dtype=torch.bool, device=x.device)
+    nearest = torch.full((c, t * p), -1.0, device=x.device)  # highest cosine to anything already picked
+    i = (flat.norm(dim=-1) + LAMBDA * score).argmax(-1)
     for m in range(keep):
-        pick[m], taken[i] = i, True
-        nearest = torch.maximum(nearest, unit @ unit[i])
-        i = (nearest + LAMBDA * (1 - score)).masked_fill(taken, math.inf).argmin()
+        pick[:, m] = i
+        taken[cam, i] = True
+        nearest = torch.maximum(nearest, (unit @ unit[cam, i].unsqueeze(-1)).squeeze(-1))
+        i = (nearest + LAMBDA * (1 - score)).masked_fill(taken, math.inf).argmin(-1)
     return pick
 
 
@@ -44,19 +51,18 @@ def keep_mask(visual: torch.Tensor, mode: str, ratio: float) -> torch.Tensor:
     k = round(per_cam * ratio)
     mask = torch.zeros(n, dtype=torch.bool, device=visual.device)
     gen = torch.Generator().manual_seed(0)
-    for c in range(CAMS):
-        if mode == "temporal":
-            idx = select_temporal(visual[c * per_cam:(c + 1) * per_cam].reshape(FRAMES, p, -1), k)
-        else:
-            idx = torch.randperm(per_cam, generator=gen)[:k].to(visual.device)
-        mask[c * per_cam + idx] = True
+    if mode == "temporal":
+        idx = select_temporal(visual.reshape(CAMS, FRAMES, p, -1), k)
+    else:
+        idx = torch.stack([torch.randperm(per_cam, generator=gen)[:k] for _ in range(CAMS)]).to(visual.device)
+    mask[(idx + per_cam * torch.arange(CAMS, device=visual.device)[:, None]).flatten()] = True
     return mask
 
 
 def install(model, mode: str, ratio: float) -> dict:
-    """Returns the state: set `on` to False to run with every token; `keep` is the last mask over the full prompt."""
+    """Returns the state: set `on` to False to run with every token, `mode` to switch; `keep` is the last mask over the full prompt."""
     assert mode in ("temporal", "random")
-    state = {"removed": 0, "on": True, "keep": None}
+    state = {"removed": 0, "on": True, "keep": None, "mode": mode}
 
     def pre(_module, args, kw):
         vis = kw.get("visual_pos_masks")
@@ -65,7 +71,7 @@ def install(model, mode: str, ratio: float) -> dict:
             return None
         rows = vis.shape[0]
         assert (vis == vis[0]).all(), "every row must be the same prompt"
-        chosen = keep_mask(emb[0][vis[0]].detach(), mode, ratio)
+        chosen = keep_mask(emb[0][vis[0]].detach(), state["mode"], ratio)
         keep = torch.ones(emb.shape[1], dtype=torch.bool, device=emb.device)
         keep[vis[0].nonzero()[:, 0][~chosen]] = False
         length = int(keep.sum())

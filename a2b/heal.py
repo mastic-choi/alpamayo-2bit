@@ -68,6 +68,19 @@ def load_state_dict(model, sd) -> None:
 
 
 @torch.no_grad()
+def attach(model, sd) -> int:
+    """packed 용: 2/4-bit weight 에는 더할 수 없으므로 MLP 밖 LoRA 를 QuantLinear 의 옆 가지로 단다."""
+    names = sorted({k[2:-len(".lora_A")] for k in sd if k.startswith("M.") and k.endswith(".lora_A")})
+    for n in names:
+        q = model.get_submodule(n)
+        assert isinstance(q, QuantLinear), n
+        a, b = (sd[f"M.{n}.lora_{x}"].to(q.scale.device) for x in "AB")
+        q.lora_A, q.lora_B = nn.Parameter(a, requires_grad=False), nn.Parameter(b, requires_grad=False)
+        q.lora_r, q.scaling = a.shape[0], 1.0
+    return len(names)
+
+
+@torch.no_grad()
 def merge(model, sd) -> int:
     """평가용: fake quantization 한 weight 에 MLP 밖 LoRA 를 더한다 (QuantLinear 의 학습 forward 와 같은 값)."""
     names = sorted({k[2:-len(".lora_A")] for k in sd if k.startswith("M.") and k.endswith(".lora_A")})

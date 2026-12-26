@@ -17,3 +17,4 @@ figures/*
 !figures/memory_timeline.png
 videos/*
 !videos/av2/
+compact/

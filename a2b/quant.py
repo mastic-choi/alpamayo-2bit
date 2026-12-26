@@ -188,34 +188,38 @@ class QuantLinear(nn.Module):
         elif self.out_features > 16384:  # lm_head: a full fp32 dequant temp would be ~5 GB
             y = torch.cat([F.linear(x, self._weight("", self.bits, self.group, x.dtype, slice(r, r + 8192)))
                            for r in range(0, self.out_features, 8192)], -1)
-            return y if self.bias is None else y + self.bias.to(x.dtype)
+            return self._add_lora(x, y if self.bias is None else y + self.bias.to(x.dtype))
         else:
             w = self._weight("", self.bits, self.group, x.dtype)
-        y = F.linear(x, w, None if self.bias is None else self.bias.to(x.dtype))
+        return self._add_lora(x, F.linear(x, w, None if self.bias is None else self.bias.to(x.dtype)))
+
+    def _add_lora(self, x, y):
         if self.lora_r > 0:
             y = y + ((x @ self.lora_A.to(x.dtype).T) @ self.lora_B.to(x.dtype).T) * self.scaling
         return y
 
 
 class QuantEmbedding(nn.Module):
-    """INT8 embedding: uint8 codes + per-row-group fp16 scale/zero, dequantized to BF16 on lookup."""
+    """INT8 (or 2/4-bit) embedding: packed codes + per-row-group fp16 scale/zero, dequantized to BF16 on lookup."""
 
-    def __init__(self, num: int, dim: int, group: int = 128, device=None):
+    def __init__(self, num: int, dim: int, group: int = 128, device=None, bits: int = 8):
         super().__init__()
-        self.num, self.dim, self.group = num, dim, _group(dim, group)
-        self.register_buffer("qweight", torch.empty(num, dim, dtype=torch.uint8, device=device))
+        self.num, self.dim, self.group, self.bits = num, dim, _group(dim, group), bits
+        self.register_buffer("qweight", torch.empty(num, dim // _per_byte(bits), dtype=torch.uint8, device=device))
         self.register_buffer("scale", torch.empty(num, dim // self.group, dtype=torch.float16, device=device))
         self.register_buffer("zero", torch.empty(num, dim // self.group, dtype=torch.float16, device=device))
 
     @classmethod
-    def from_embedding(cls, emb, group: int = 128):
+    def from_embedding(cls, emb, group: int = 128, bits: int = 8):
         w = emb.weight.data
-        m = cls(emb.num_embeddings, emb.embedding_dim, group, w.device)
-        m.qweight, m.scale, m.zero = _quantize_chunked(w, 8, m.group)
+        m = cls(emb.num_embeddings, emb.embedding_dim, group, w.device, bits)
+        codes, m.scale, m.zero = _quantize_chunked(w, bits, m.group)
+        m.qweight = pack(codes, bits)
         return m
 
     def forward(self, ids):
-        return dequantize(self.qweight[ids].reshape(-1, self.dim), self.scale[ids].reshape(-1, self.dim // self.group),
+        codes = unpack(self.qweight[ids].reshape(-1, self.qweight.shape[1]), self.bits, self.dim)
+        return dequantize(codes, self.scale[ids].reshape(-1, self.dim // self.group),
                           self.zero[ids].reshape(-1, self.dim // self.group), self.group).reshape(*ids.shape, self.dim)
 
 
@@ -239,18 +243,19 @@ def _replace(model, name, new) -> None:
     setattr(model.get_submodule(parent) if parent else model, leaf, new)
 
 
-def quantize_named(model, parts, skeleton=False, device="cuda") -> list[str]:
-    """Replace the modules of `parts` by INT8 g128 QuantLinear/QuantEmbedding (skeleton: empty buffers)."""
+def quantize_named(model, parts, skeleton=False, device="cuda", bits: int = 8) -> list[str]:
+    """Replace the modules of `parts` by QuantLinear/QuantEmbedding, default INT8 (skeleton: empty buffers). Groups as in fake_quant_named."""
+    group = 32 if bits == 2 else 128
     targets = int8_targets(model, parts)
     n_all = list(targets)
     while targets:  # pop: the BF16 weight is freed right after its module is replaced
         n, m = targets.popitem()
         if isinstance(m, nn.Embedding):
-            q = QuantEmbedding(m.num_embeddings, m.embedding_dim, 128, device) if skeleton else QuantEmbedding.from_embedding(m)
+            q = QuantEmbedding(m.num_embeddings, m.embedding_dim, group, device, bits) if skeleton else QuantEmbedding.from_embedding(m, group, bits)
         elif skeleton:
-            q = QuantLinear(m.in_features, m.out_features, 8, 128, device=device, bias=m.bias is not None)
+            q = QuantLinear(m.in_features, m.out_features, bits, group, device=device, bias=m.bias is not None)
         else:
-            q = QuantLinear.from_linear(m, 8, 128)
+            q = QuantLinear.from_linear(m, bits, group)
         _replace(model, n, q)
         del m
         _empty_cuda_cache(q.qweight.device)

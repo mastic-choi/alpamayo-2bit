@@ -56,3 +56,23 @@ def test_student_is_pruned_teacher_is_not(mode):
     loss.backward()
     grads = [p.grad for p in lora_parameters(m.model.layers) if p.grad is not None]
     assert grads and all(g.isfinite().all() for g in grads) and any(g.abs().sum() > 0 for g in grads)
+
+
+def test_temporal_mask_matches_one_camera_at_a_time():
+    """Reference: the greedy rule written per camera and per token."""
+    from a2b.prune import ALPHA, LAMBDA, keep_mask
+
+    v = torch.randn(4 * 4 * 6, 32, generator=torch.Generator().manual_seed(3))
+    want = torch.zeros(96, dtype=torch.bool)
+    for c in range(4):
+        x = v[c * 24:(c + 1) * 24]
+        vol = ((x.reshape(4, 6, 32) - x.reshape(4, 6, 32).mean(0)) ** 2).sum(-1).flatten()
+        rec = torch.exp(ALPHA * torch.arange(4) / 4).repeat_interleave(6)
+        score = sum((s - s.min()) / (s.max() - s.min()) for s in (vol, rec)) / 2
+        u = torch.nn.functional.normalize(x, dim=-1)
+        picked = [int((x.norm(dim=-1) + LAMBDA * score).argmax())]
+        while len(picked) < 12:
+            left = [j for j in range(24) if j not in picked]
+            picked.append(min(left, key=lambda j: float((u[picked] @ u[j]).max() + LAMBDA * (1 - score[j]))))
+        want[[c * 24 + j for j in picked]] = True
+    assert torch.equal(keep_mask(v, "temporal", 0.5), want)
