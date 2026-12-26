@@ -192,19 +192,20 @@ def layer_bytes(sizes: dict, out: Path) -> None:
     parts = {"MLP": (10.88e9, sizes["w2"]), "attention": (3.0e9, 3.0e9), "embed+lm_head": (2.6e9, 2.6e9),
              "vision": (1.2e9, 1.2e9), "expert+action": (4.6e9, 4.6e9)}
     cols = ["tab:red", "tab:blue", "tab:olive", "tab:cyan", "tab:gray"]
-    fig, ax = plt.subplots(figsize=(6, 4.5))
+    fig, ax = plt.subplots(figsize=(4.8, 4.8))
     for k in range(2):
         bottom = 0
         for (name, vals), col in zip(parts.items(), cols):
             v = vals[k] / GIB
             ax.bar(k, v, 0.55, bottom=bottom, color=col, label=name if k == 0 else None)
             if v > 0.8:
-                ax.text(k, bottom + v / 2, f"{v:.1f}", ha="center", va="center", color="white", fontsize=9)
+                ax.text(k, bottom + v / 2, f"{v:.1f}", ha="center", va="center", color="white", fontsize=12)
             bottom += v
-        ax.text(k, bottom + 0.3, f"{bottom:.1f} GiB", ha="center")
-    ax.set_xticks([0, 1], ["bf16", "w2"])
+        ax.text(k, bottom + 0.3, f"{bottom:.1f} GiB", ha="center", fontsize=13, weight="bold")
+    ax.set_xticks([0, 1], ["bf16", "w2"], fontsize=13)
+    ax.set_ylim(0, 23)
     ax.set_ylabel("GiB")
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper right", fontsize=10.5)
     ax.set_title("Where the bytes are")
     _save(fig, out / "layer_bytes.png")
 
