@@ -1,4 +1,7 @@
-from a2b.worst import add_healed, pick_worst
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from a2b.worst import add_healed, carry, pick_worst
 
 
 def test_pick_worst_lists_each_scene_once():
@@ -11,3 +14,11 @@ def test_pick_worst_lists_each_scene_once():
 def test_add_healed_keeps_old_scenes_and_marks_both():
     assert add_healed({"a": "x", "b": "x"}, {"b": "y", "c": "y"}) == {
         "a": "x before healing", "b": "x before healing and y after healing", "c": "y after healing"}
+
+
+def test_carry_moves_points_into_the_later_car_frame():
+    r0, r = Rotation.from_euler("z", 90, degrees=True), Rotation.from_euler("z", 180, degrees=True)
+    p0 = np.array([5.0, 5.0, 1.0])
+    # the car drives 10 m ahead and turns 90 degrees left: that spot is its new origin, and 2 m further ahead is on its right
+    p = r0.apply([10.0, 0, 0]) + p0
+    assert np.allclose(carry(np.array([[10.0, 0, 0], [12.0, 0, 0]]), r0, p0, r, p), [[0, 0, 0], [0, -2, 0]])

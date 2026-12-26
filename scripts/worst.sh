@@ -1,5 +1,5 @@
 #!/bin/bash
-# 원본보다 가장 나빠진 장면 4개씩을 그린다 -> results/worst/**/*.png
+# 원본보다 가장 나빠진 장면 4개씩을 그린다 -> results/worst/**/*.png, *.mp4
 # bash scripts/worst.sh                    healing 전 4-bit 혼합과 전체 2-bit
 # bash scripts/worst.sh mix|prune50|all2   healing 후: 전에 뽑은 장면 + 새 최악 장면, 원본/전/후 비교 (healing 뒤에 자동 실행)
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 PYTHONP
 R=results/low_bits; W=results/worst; ALL=expert,kv,qo,lm_head,embed,vision
 pick() { $PY -m a2b.worst pick --base $R/bf16.jsonl --out $W/scenes.json "$@" || { echo "$(date) WORST pick failed"; exit 1; }; }
 t() { n=$1; shift; [ -f $W/$n.npz ] && return; $PY -u -m a2b.evaluate traj --model $M --packs $A/packs/av2 --scenes $W/scenes.json --out $W/$n.npz "$@" > $W/$n.log 2>&1; rc=$?; echo "$(date) traj $n rc=$rc"; }
-draw() { $PY -m a2b.worst draw --scenes $W/scenes.json --data $A/data/av2 --out $W --traj "$@"; rc=$?; echo "$(date) WORST $W rc=$rc"; }
+draw() { for c in draw video; do $PY -m a2b.worst $c --scenes $W/scenes.json --data $A/data/av2 --out $W --traj "$@"; rc=$?; echo "$(date) WORST $c $W rc=$rc"; done; }
 if [ -z "$1" ]; then
   pick --runs $R/w2_all4.jsonl $R/w2_all2.jsonl
   t bf16 --cond bf16
