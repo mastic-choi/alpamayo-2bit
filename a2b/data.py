@@ -87,6 +87,21 @@ def load_pack(path: str | Path) -> dict:
     return pack
 
 
+def mirror(pack: dict) -> dict:
+    """The same scene seen in a mirror: every image flipped left-right, cross-left and cross-right cameras swapped, y negated."""
+    tok = dict(pack["tokenized_data"])
+    grids = tok["image_grid_thw"].tolist()
+    assert len(grids) == 16 and grids[:4] == grids[8:12], "expects 4 frames of cross_left, front, cross_right, tele"
+    flipped = []
+    for img, (t, h, w) in zip(tok["pixel_values"].split([t * h * w for t, h, w in grids]), grids):
+        x = img.reshape(t, h // 2, w // 2, 2, 2, 3, 2, 16, 16)  # patch order of the Qwen-VL processor (merge size 2)
+        flipped.append(x.flip(2, 4, 8).reshape(img.shape))
+    tok["pixel_values"] = torch.cat(flipped[8:12] + flipped[4:8] + flipped[:4] + flipped[12:])
+    m = torch.tensor([1.0, -1.0, 1.0])
+    ego = {k: pack[k] * m if k.endswith("xyz") else pack[k] * m[:, None] * m for k in EGO_KEYS}
+    return {**pack, **ego, "tokenized_data": tok}
+
+
 # Adapted from NVlabs/alpamayo1.5 (Apache-2.0): examples/inference code (create_message, apply_chat_template)
 def pack_one(clip_id: str, t0_us: int, processor, out_dir: str | Path, avdi=None) -> Path:
     from alpamayo1_5 import helper

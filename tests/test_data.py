@@ -65,3 +65,28 @@ def test_pack_roundtrip(tmp_path):
     assert td["image_grid_thw"].dtype == torch.int64
     for k, v in ego.items():
         assert got[k].dtype == torch.float32 and torch.equal(got[k], v)
+
+
+def test_mirror_flips_pixels_swaps_side_cameras_and_undoes_itself():
+    import torch
+
+    from a2b.data import EGO_KEYS, mirror
+
+    grids = [[1, 4, 6]] * 4 + [[1, 6, 4]] * 4 + [[1, 4, 6]] * 4 + [[1, 2, 8]] * 4
+
+    def patches(img):  # as the Qwen-VL processor: [2, 3, H, W] -> one row per patch
+        h, w = img.shape[2] // 16, img.shape[3] // 16
+        return img.reshape(1, 2, 3, h // 2, 2, 16, w // 2, 2, 16).permute(0, 3, 6, 4, 7, 2, 1, 5, 8).reshape(h * w, -1)
+
+    imgs = [torch.randn(2, 3, h * 16, w * 16) for _, h, w in grids]
+    pack = {"tokenized_data": {"pixel_values": torch.cat([patches(i) for i in imgs]), "image_grid_thw": torch.tensor(grids)},
+            **{k: torch.randn(1, 1, 5, 3) if k.endswith("xyz") else torch.randn(1, 1, 5, 3, 3) for k in EGO_KEYS}}
+    m = mirror(pack)
+    want = [i.flip(-1) for i in imgs[8:12] + imgs[4:8] + imgs[:4] + imgs[12:]]
+    assert torch.equal(m["tokenized_data"]["pixel_values"], torch.cat([patches(i) for i in want]))
+    assert torch.equal(m["ego_future_xyz"][..., 1], -pack["ego_future_xyz"][..., 1])
+    v = torch.randn(3)
+    s = torch.tensor([1.0, -1, 1])
+    assert torch.allclose(m["ego_future_rot"][0, 0, 0] @ (v * s), (pack["ego_future_rot"][0, 0, 0] @ v) * s, atol=1e-5)
+    back = mirror(m)
+    assert all(torch.equal(back[k], pack[k]) for k in EGO_KEYS) and torch.equal(back["tokenized_data"]["pixel_values"], pack["tokenized_data"]["pixel_values"])

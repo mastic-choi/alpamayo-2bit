@@ -78,14 +78,23 @@ def bias(a) -> None:
     from a2b.metrics import bootstrap_ci
 
     at, base = [9, 19, 29], None  # 1, 2, 3 s
+
+    def offsets(path):
+        z = np.load(path)
+        return np.array([np.median([right_offset(c, g[:, :2])[at] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
+
     for spec in a.traj:
         name, path = spec.split("=", 1)
-        z = np.load(path)
-        off = np.array([np.median([right_offset(c, g[:, :2])[at] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
+        off = offsets(path)
         base = off if base is None else base
         m, lo, hi = bootstrap_ci((off - base)[:, 2])
         print(f"{name}: right offset at 1/2/3 s {off.mean(0).round(2)} m (median {np.median(off, 0).round(2)}), scenes right at 3 s {(off[:, 2] > 0).sum()}/{len(off)}, "
               f"3 s minus first {m:+.2f} [{lo:+.2f}, {hi:+.2f}]", flush=True)
+        flipped = Path(path).with_name(Path(path).stem + "_mirror.npz")
+        if flipped.exists():  # what the scene causes changes sides in the mirror, what the model causes does not
+            own, scene = (off + offsets(flipped))[:, 2] / 2, (off - offsets(flipped))[:, 2] / 2
+            m, lo, hi = bootstrap_ci(own)
+            print(f"  mirrored: from the model {m:+.2f} [{lo:+.2f}, {hi:+.2f}] m, from the scenes {scene.mean():+.2f} m at 3 s", flush=True)
 
 
 def draw(a) -> None:

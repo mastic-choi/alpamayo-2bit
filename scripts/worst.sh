@@ -36,18 +36,3 @@ case $1 in
 esac
 t bf16 --cond bf16
 draw "original=$W/bf16.npz" "after healing=$W/after.npz" "before healing=$W/before.npz"  # 순서가 색을 정한다: 파랑, 초록, 빨강
-if [ "$1" = mix ]; then  # 무작위 30장면에서 경로가 한쪽으로 치우치는지 잰다
-  W=results/worst/bias; mkdir -p $W
-  $PY -c "import json, random; k = sorted({f\"{r['clip_id']}_{r['t0_us']}\" for r in map(json.loads, open('$R/bf16.jsonl'))}); json.dump(random.Random(0).sample(k, 30), open('$W/scenes.json', 'w'))"
-  t bf16 --cond bf16
-  t before --cond w2 --low "$LOW" $AWQ
-  t after --cond w2 --low "$LOW" $AWQ --lora $LORA
-  # AWQ 없이 한 부분씩 2-bit: 어느 부분이 경로를 미는지
-  t mlp --cond w2
-  t attn --cond w2 --low kv,qo:2
-  t vision --cond w2 --low vision:2
-  t embhead --cond w2 --low embed,lm_head:2
-  t all2_noawq --cond w2 --low $ALL:2
-  T=; for n in bf16 before after mlp attn vision embhead all2_noawq; do [ -f $W/$n.npz ] && T="$T $n=$W/$n.npz"; done
-  $PY -m a2b.worst bias --traj $T | tee $W/bias.txt
-fi

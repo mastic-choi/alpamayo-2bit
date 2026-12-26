@@ -580,27 +580,31 @@ def trajdiff(a: argparse.Namespace) -> None:
 
 def traj(a: argparse.Namespace) -> None:
     """Save all candidates, GT, history and CoT texts for the scenes in --scenes (same seeds as `run`)."""
-    from a2b.data import load_pack
+    from a2b.data import load_pack, mirror
 
     files = _pack_files(a.packs)
     scenes = json.loads(Path(a.scenes).read_text())
     model = _load(a)
-    pred, gt, hist, cots_all = [], [], [], []
-    for name in scenes:
-        idx = [f.name for f in files].index(name + ".safetensors")
-        pack = load_pack(files[idx])
-        pred_xy, cots, _, _ = _sample_oom(model, pack, a.n_cand, a.chunk, a.seed, idx)
-        pred.append(pred_xy)
-        gt.append(pack["ego_future_xyz"][0, 0].numpy())
-        hist.append(pack["ego_history_xyz"][0, 0].numpy())
-        cots_all.append(cots)
-        print(name, "done", flush=True)
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(str(out) + ".tmp.npz", pred_xy=np.stack(pred), gt_xyz=np.stack(gt), hist_xyz=np.stack(hist),
-             scenes=np.array(scenes))
-    Path(str(out) + ".tmp.npz").replace(out.with_suffix(".npz"))
-    out.with_suffix(".json").write_text(json.dumps({"scenes": scenes, "cot": cots_all, "cond": a.cond}))
+    for flip in (False, True) if a.mirror else (False,):
+        pred, gt, hist, cots_all = [], [], [], []
+        for name in scenes:
+            idx = [f.name for f in files].index(name + ".safetensors")
+            pack = load_pack(files[idx])
+            if flip:
+                pack = mirror(pack)
+            pred_xy, cots, _, _ = _sample_oom(model, pack, a.n_cand, a.chunk, a.seed, idx)
+            pred.append(pred_xy)
+            gt.append(pack["ego_future_xyz"][0, 0].numpy())
+            hist.append(pack["ego_history_xyz"][0, 0].numpy())
+            cots_all.append(cots)
+            print(name, "done", flush=True)
+        out = Path(a.out)
+        out = out.with_name(out.stem + ("_mirror" if flip else "") + out.suffix)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(str(out) + ".tmp.npz", pred_xy=np.stack(pred), gt_xyz=np.stack(gt), hist_xyz=np.stack(hist),
+                 scenes=np.array(scenes))
+        Path(str(out) + ".tmp.npz").replace(out.with_suffix(".npz"))
+        out.with_suffix(".json").write_text(json.dumps({"scenes": scenes, "cot": cots_all, "cond": a.cond}))
 
 
 def main() -> None:
@@ -635,6 +639,7 @@ def main() -> None:
     s = sub.add_parser("traj")
     common(s)
     s.add_argument("--scenes", required=True, help="json list of pack file stems")
+    s.add_argument("--mirror", action="store_true", help="also run every scene flipped left-right -> <out>_mirror.npz (a2b.worst bias)")
     s.add_argument("--low", help="as in run")
     s.add_argument("--awq", help="as in run")
     s.add_argument("--compact", help="as in run")

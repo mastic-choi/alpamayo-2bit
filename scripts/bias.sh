@@ -1,0 +1,28 @@
+#!/bin/bash
+# 예측 경로가 한쪽으로 치우치는지, 왜 그런지 잰다: 무작위 30장면, 후보 2개 -> results/worst/bias/bias.txt. 다시 실행하면 이어서 돈다.
+# 장면을 좌우로 뒤집어도 같은 쪽으로 가면 모델의 버릇, 반대쪽으로 가면 장면 때문이다.
+cd "$(dirname "$0")/.."
+. /mnt/srv/home/dlpc.4200/a2e/env.sh
+PY=$A/lowbits/venv/bin/python
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 PYTHONPATH=$PWD:$PYTHONPATH
+W=results/worst/bias; ALL=expert,kv,qo,lm_head,embed,vision; mkdir -p $W
+LOW=$(cat runs/combo/spec.txt); AWQ=$(cat runs/awq/use.txt 2>/dev/null); LORA=runs/combo/lora_step279.safetensors
+$PY -c "import json, random; k = sorted({f\"{r['clip_id']}_{r['t0_us']}\" for r in map(json.loads, open('results/low_bits/bf16.jsonl'))}); json.dump(random.Random(0).sample(k, 30), open('$W/scenes.json', 'w'))"
+t() {
+  n=$1; shift
+  [ -f $W/${n}_mirror.npz ] && return
+  $PY -u -m a2b.evaluate traj --model $M --packs $A/packs/av2 --scenes $W/scenes.json --n-cand 2 --mirror --out $W/$n.npz "$@" > $W/$n.log 2>&1; rc=$?; echo "$(date) BIAS $n rc=$rc"
+  T=; for k in bf16 all2_noawq after before mlp_healed mlp attn vision embhead; do [ -f $W/$k.npz ] && T="$T $k=$W/$k.npz"; done
+  $PY -m a2b.worst bias --traj $T | tee $W/bias.txt
+}
+t bf16 --cond bf16
+t all2_noawq --cond w2 --low $ALL:2
+t after --cond w2 --low "$LOW" $AWQ --lora $LORA
+t mlp_healed --cond w2 --lora $A/runs/w2_av2/lora_step279.safetensors
+t before --cond w2 --low "$LOW" $AWQ
+t mlp --cond w2
+# AWQ 없이 한 부분씩 2-bit: 어느 부분이 경로를 미는지
+t attn --cond w2 --low kv,qo:2
+t vision --cond w2 --low vision:2
+t embhead --cond w2 --low embed,lm_head:2
+echo "$(date) BIAS DONE"
