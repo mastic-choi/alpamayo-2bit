@@ -1,7 +1,7 @@
 #!/bin/bash
 # 원본보다 가장 나빠진 장면 4개씩을 그린다 -> results/worst/**/*.png, *.mp4
 # bash scripts/worst.sh                    healing 전 4-bit 혼합과 전체 2-bit
-# bash scripts/worst.sh mix|prune50|all2|fix   healing 후: 전에 뽑은 장면 + 새 최악 장면, 원본/전/후 비교 (healing 뒤에 자동 실행)
+# bash scripts/worst.sh mix|prune50|all2   healing 후: 전에 뽑은 장면 + 새 최악 장면, 원본/전/후 비교 (healing 뒤에 자동 실행)
 cd "$(dirname "$0")/.."
 . /mnt/srv/home/dlpc.4200/a2e/env.sh
 PY=$A/lowbits/venv/bin/python
@@ -32,10 +32,6 @@ case $1 in
   all2) pick --old $OLD --old-run w2_all2 --runs $R/compact_all2.jsonl
     t before --cond w2 --low $ALL:2 $AWQ
     t after --cond w2 --compact compact/all2 ;;
-  fix) L=runs/combo_fix/lora_step279.safetensors; [ -f $L ] || exit 1
-    pick --old $OLD --old-run w2_all4 --runs $R/combo_fix.jsonl
-    t before --cond w2 --low "$LOW" $AWQ --lora $LORA
-    t after --cond w2 --low "$LOW" $AWQ --lora $L --shift runs/shift/awq.safetensors ;;
   *) echo "unknown: $1"; exit 1 ;;
 esac
 t bf16 --cond bf16

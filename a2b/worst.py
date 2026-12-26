@@ -82,11 +82,6 @@ def offsets(path) -> np.ndarray:
     return np.array([np.median([right_offset(c, g[:, :2])[[9, 19, 29]] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
 
 
-def model_lean(path: str) -> float:
-    """Metres to the right at 3 s that stay when the scene is mirrored."""
-    return float((offsets(path) + offsets(path.replace(".npz", "_mirror.npz")))[:, 2].mean() / 2)
-
-
 def bias(a) -> None:
     from a2b.metrics import bootstrap_ci
 

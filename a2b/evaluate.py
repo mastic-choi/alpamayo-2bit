@@ -19,8 +19,7 @@ def _layers(model):
     return model.vlm.model.language_model.layers
 
 
-def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: str | None = None,
-             shift: str | None = None) -> None:
+def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: str | None = None) -> None:
     from safetensors.torch import load_file
 
     from a2b.quant import fake_quant_named, materialize_cache, quantize_layers
@@ -30,16 +29,8 @@ def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: st
 
         assert cond != "bf16", "--awq needs a quantized cond"
         print(f"awq: {apply(model, awq, low or '')} groups", flush=True)
-    if shift:
-        from a2b import shift as sh
-
-        means = sh.load(shift)
-        mlp = set(sh.linears(model, ""))  # names only: a kept module keeps its BF16 weights on the GPU
-        want = sh.outputs(sh.linears(model, low or ""), means)
     if cond != "bf16":
         quantize_layers(_layers(model), "w2" if cond in DEPLOY else cond, lora_r=0)  # deploy_*: MLP is w2
-        if shift:
-            print(f"MLP: relative shift removed {sh.correct(sh.linears(model, ''), means, want):.4f}", flush=True)
         # dequantize once and merge the adapter on the fly; same numbers as packed, no extra GPU copies
         materialize_cache(_layers(model), lora_sd=load_file(lora) if lora else None)
         if cond in DEPLOY:  # INT8 round trip in place: same numbers as the packed INT8 modules
@@ -48,10 +39,6 @@ def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: st
         raise ValueError("--lora needs a quantized cond")
     for parts, bits in heal.parse(low or ""):  # extra non-MLP parts at this many bits (accuracy only, in place)
         print(f"low {parts}:{bits}: {len(fake_quant_named(model, parts, bits))} modules", flush=True)
-    if shift:  # before the non-MLP LoRA is merged: it was trained on weights without this
-        rest = {n: m for n, m in sh.linears(model, low or "").items() if n not in mlp}
-        if rest:
-            print(f"{low}: relative shift removed {sh.correct(rest, means, want):.4f}", flush=True)
     if lora:  # LoRA of the non-MLP parts, if the file has any
         n = heal.merge(model, load_file(lora))
         print(f"merged {n} non-MLP LoRA modules", flush=True)
@@ -174,7 +161,7 @@ def _load(a: argparse.Namespace):
         model = compact.load(a.compact)
     else:
         model = load_model(a.model)
-        _prepare(model, a.cond, a.lora, a.low, a.awq, getattr(a, "shift", None))
+        _prepare(model, a.cond, a.lora, a.low, a.awq)
     if a.prune:
         from a2b.prune import install
 
@@ -215,7 +202,7 @@ def run(a: argparse.Namespace) -> None:
             row["lora"] = True
         if a.prune:
             row["removed_tokens"] = model._prune_state["removed"]
-        for tag in (a.low, "awq" if a.awq else None, "shift" if a.shift else None, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, f"steps{a.steps}" if a.steps else None, a.tag):
+        for tag in (a.low, "awq" if a.awq else None, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, f"steps{a.steps}" if a.steps else None, a.tag):
             if tag:
                 row["cond"] += "+" + tag
         with open(out, "a") as fo:
@@ -641,7 +628,6 @@ def main() -> None:
     s.add_argument("--tag", help="extra label, e.g. f1 for one-frame packs")
     s.add_argument("--low", help="parts:bits, e.g. kv,qo:2 (parts from quant.PARTS)")
     s.add_argument("--awq", help="scales from a2b.awq, used on the 2-bit parts")
-    s.add_argument("--shift", help="mean inputs from a2b.shift: take the constant output shift of the quantization out")
     s.add_argument("--compact", help="folder written by a2b.compact: the real packed model; --cond, --low, --lora only label the rows")
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
@@ -657,7 +643,6 @@ def main() -> None:
     s.add_argument("--mirror", action="store_true", help="also run every scene flipped left-right -> <out>_mirror.npz (a2b.worst bias)")
     s.add_argument("--low", help="as in run")
     s.add_argument("--awq", help="as in run")
-    s.add_argument("--shift", help="as in run")
     s.add_argument("--compact", help="as in run")
     s.add_argument("--prune", choices=["temporal", "random"])
     s.add_argument("--keep", type=float, default=0.5)
