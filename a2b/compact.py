@@ -139,7 +139,10 @@ def demo(a: argparse.Namespace) -> None:
             Path(a.report).write_text(json.dumps(rep, indent=1, ensure_ascii=False))
 
     write()  # keep the memory numbers if the timing below fails
-    rep["latency_ms"] = timer(model, load_pack(_pack_files(a.packs)[0]))("latency")
+    measure = timer(model, load_pack(_pack_files(a.packs)[0]))
+    rep["latency_ms"] = measure("latency")
+    model.diffusion.num_inference_steps = 5
+    rep["latency_ms_5steps"] = measure("latency, 5 diffusion steps")
     write()
 
 

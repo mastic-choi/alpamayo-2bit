@@ -166,6 +166,9 @@ def _load(a: argparse.Namespace):
         from a2b.prune import install
 
         install(model, a.prune, a.keep)
+    if getattr(a, "steps", None):
+        assert model.diffusion.num_inference_steps == 10, model.diffusion.num_inference_steps
+        model.diffusion.num_inference_steps = a.steps
     return model
 
 
@@ -198,7 +201,7 @@ def run(a: argparse.Namespace) -> None:
             row["lora"] = True
         if a.prune:
             row["removed_tokens"] = model._prune_state["removed"]
-        for tag in (a.low, "awq" if a.awq else None, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, a.tag):
+        for tag in (a.low, "awq" if a.awq else None, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, f"steps{a.steps}" if a.steps else None, a.tag):
             if tag:
                 row["cond"] += "+" + tag
         with open(out, "a") as fo:
@@ -616,6 +619,7 @@ def main() -> None:
     s.add_argument("--no-cot", action="store_true")
     s.add_argument("--prune", choices=["temporal", "random"], help="drop image tokens before the language model")
     s.add_argument("--keep", type=float, default=0.5)
+    s.add_argument("--steps", type=int, help="flow-matching steps (default: the model's 10)")
     s.add_argument("--tag", help="extra label, e.g. f1 for one-frame packs")
     s.add_argument("--low", help="parts:bits, e.g. kv,qo:2 (parts from quant.PARTS)")
     s.add_argument("--awq", help="scales from a2b.awq, used on the 2-bit parts")
