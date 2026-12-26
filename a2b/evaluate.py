@@ -34,7 +34,7 @@ def _prepare(model, cond: str, lora: str | None, low: str | None = None, awq: st
         from a2b import shift as sh
 
         means = sh.load(shift)
-        mlp = sh.linears(model, "")
+        mlp = set(sh.linears(model, ""))  # names only: a kept module keeps its BF16 weights on the GPU
         want = sh.outputs(sh.linears(model, low or ""), means)
     if cond != "bf16":
         quantize_layers(_layers(model), "w2" if cond in DEPLOY else cond, lora_r=0)  # deploy_*: MLP is w2

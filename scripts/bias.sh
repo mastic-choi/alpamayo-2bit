@@ -12,7 +12,7 @@ t() {  # MIRROR= 이면 원래 장면만 (같은 난수를 쓴 원본과의 차�
   n=$1; shift
   [ -f $W/$n${MIRROR:+_mirror}.npz ] && return
   $PY -u -m a2b.evaluate traj --model $M --packs $A/packs/av2 --scenes $W/scenes.json --n-cand 2 ${MIRROR:+--mirror} --out $W/$n.npz "$@" > $W/$n.log 2>&1; rc=$?; echo "$(date) BIAS $n rc=$rc"
-  T=; for k in bf16 all2_noawq all2_shift attn vision embhead expert mlp mlp_healed before after; do [ -f $W/$k.npz ] && T="$T $k=$W/$k.npz"; done
+  T=; for k in bf16 all2_noawq all2_shift attn attn_shift vision embhead expert mlp mlp_healed before after; do [ -f $W/$k.npz ] && T="$T $k=$W/$k.npz"; done
   $PY -m a2b.worst bias --traj $T > $W/bias.txt; grep "^$n:" -A1 $W/bias.txt
 }
 MIRROR=1
@@ -29,6 +29,7 @@ S=$W/means.safetensors
 MIRROR=1
 t all2_shift --cond w2 --low $ALL:2 --shift $S
 MIRROR=
+t attn_shift --cond w2 --low kv,qo:2 --shift $S
 t embhead --cond w2 --low embed,lm_head:2
 t expert --cond w2 --low expert:2
 MIRROR=1
