@@ -61,6 +61,33 @@ def carry(xyz: np.ndarray, r0, p0: np.ndarray, r, p: np.ndarray) -> np.ndarray:
     return r.inv().apply(r0.apply(xyz) + p0 - p)
 
 
+def right_offset(xy: np.ndarray, gt: np.ndarray) -> np.ndarray:
+    """Signed distance [m] of each point from the driven path, + = right of it."""
+    path = [np.zeros(2)]
+    for q in gt:  # points of a standing car have no direction: keep one every 0.5 m
+        if np.linalg.norm(q - path[-1]) >= 0.5:
+            path.append(q)
+    path = np.array(path if len(path) > 1 else [[0.0, 0], [1, 0]])  # never moved: straight ahead
+    j = np.linalg.norm(xy[:, None] - path[None], axis=-1).argmin(1)
+    d = path[np.minimum(j + 1, len(path) - 1)] - path[np.maximum(j - 1, 0)]
+    v = xy - path[j]
+    return (d[:, 1] * v[:, 0] - d[:, 0] * v[:, 1]) / (np.linalg.norm(d, axis=1) + 1e-9)
+
+
+def bias(a) -> None:
+    from a2b.metrics import bootstrap_ci
+
+    at, base = [9, 19, 29], None  # 1, 2, 3 s
+    for spec in a.traj:
+        name, path = spec.split("=", 1)
+        z = np.load(path)
+        off = np.array([np.median([right_offset(c, g[:, :2])[at] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
+        base = off if base is None else base
+        m, lo, hi = bootstrap_ci((off - base)[:, 2])
+        print(f"{name}: right offset at 1/2/3 s {off.mean(0).round(2)} m (median {np.median(off, 0).round(2)}), scenes right at 3 s {(off[:, 2] > 0).sum()}/{len(off)}, "
+              f"3 s minus first {m:+.2f} [{lo:+.2f}, {hi:+.2f}]", flush=True)
+
+
 def draw(a) -> None:
     import matplotlib
 
@@ -223,6 +250,9 @@ def main() -> None:
         s.add_argument("--data", required=True)
         s.add_argument("--out", required=True)
         s.set_defaults(fn=fn)
+    s = sub.add_parser("bias", help="how far the predicted paths lean to one side (first --traj = reference)")
+    s.add_argument("--traj", nargs="+", required=True)
+    s.set_defaults(fn=bias)
     a = p.parse_args()
     a.fn(a)
 

@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from a2b.worst import add_healed, carry, pick_worst
+from a2b.worst import add_healed, carry, pick_worst, right_offset
 
 
 def test_pick_worst_lists_each_scene_once():
@@ -22,3 +22,16 @@ def test_carry_moves_points_into_the_later_car_frame():
     # the car drives 10 m ahead and turns 90 degrees left: that spot is its new origin, and 2 m further ahead is on its right
     p = r0.apply([10.0, 0, 0]) + p0
     assert np.allclose(carry(np.array([[10.0, 0, 0], [12.0, 0, 0]]), r0, p0, r, p), [[0, 0, 0], [0, -2, 0]])
+
+
+def test_right_offset_is_positive_on_the_right_also_in_a_turn():
+    straight = np.stack([np.arange(1.0, 6), np.zeros(5)], 1)
+    assert np.allclose(right_offset(straight + [0, -2], straight)[:4], 2)  # y points left
+    left_turn = np.array([[1.0, 0], [2, 0], [2, 1], [2, 2], [2, 3]])
+    assert np.allclose(right_offset(np.array([[3.0, 2], [1.5, 2]]), left_turn), [1, -0.5])
+
+
+def test_right_offset_ignores_the_jitter_of_a_standing_car():
+    stop = np.array([[1.0, 0], [2, 0], [3, 0], [3, 0.01], [2.99, 0.01], [2.99, 0]])
+    assert np.allclose(right_offset(np.array([[8.0, -2]]), stop), 2)
+    assert np.allclose(right_offset(np.array([[8.0, -2]]), np.zeros((6, 2))), 2)
