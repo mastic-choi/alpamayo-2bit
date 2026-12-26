@@ -53,22 +53,23 @@ def keep_mask(visual: torch.Tensor, mode: str, ratio: float) -> torch.Tensor:
     return mask
 
 
-def install(model, mode: str, ratio: float) -> None:
+def install(model, mode: str, ratio: float) -> dict:
+    """Returns the state: set `on` to False to run with every token; `keep` is the last mask over the full prompt."""
     assert mode in ("temporal", "random")
-    state = {"removed": 0}
+    state = {"removed": 0, "on": True, "keep": None}
 
     def pre(_module, args, kw):
         vis = kw.get("visual_pos_masks")
         emb = kw.get("inputs_embeds")
-        if vis is None or emb is None or emb.shape[1] == 1:
+        if not state["on"] or vis is None or emb is None or emb.shape[1] == 1:
             return None
         rows = vis.shape[0]
         assert (vis == vis[0]).all(), "every row must be the same prompt"
-        chosen = keep_mask(emb[0][vis[0]], mode, ratio)
+        chosen = keep_mask(emb[0][vis[0]].detach(), mode, ratio)
         keep = torch.ones(emb.shape[1], dtype=torch.bool, device=emb.device)
         keep[vis[0].nonzero()[:, 0][~chosen]] = False
         length = int(keep.sum())
-        state["removed"] = emb.shape[1] - length
+        state["removed"], state["keep"] = emb.shape[1] - length, keep
         kw["inputs_embeds"] = emb[:, keep]
         kw["visual_pos_masks"] = vis[:, keep]
         kw["deepstack_visual_embeds"] = [d[chosen.repeat(rows)] for d in kw["deepstack_visual_embeds"]]
@@ -93,3 +94,4 @@ def install(model, mode: str, ratio: float) -> None:
 
     model._build_expert_pos_ids_and_attn_mask = build_pruned
     model._prune_state = state
+    return state

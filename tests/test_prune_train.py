@@ -1,0 +1,58 @@
+import types
+
+import pytest
+import torch
+
+from a2b.prune import install
+from a2b.quant import lora_parameters, quantize_layers
+from a2b.train import KVCollector, kd_loss
+from tests.test_train import Tiny
+
+N_IMG, N_TEXT = 64, 8  # 4 cameras x 4 frames x 4 patches, then text
+
+
+class PromptTiny(Tiny):
+    def forward(self, embeds, logits_to_keep=0):
+        n = embeds.shape[1]
+        vis = (torch.arange(n) < N_IMG)[None]
+        h = self.model(inputs_embeds=embeds, attention_mask=torch.ones(1, n, dtype=torch.long), use_cache=False,
+                       position_ids=torch.arange(n).expand(3, 1, n), visual_pos_masks=vis,
+                       deepstack_visual_embeds=[torch.ones(N_IMG, embeds.shape[2])]).last_hidden_state
+        return types.SimpleNamespace(logits=self.lm_head(h[:, -logits_to_keep:]))
+
+
+class Wrap:
+    @staticmethod
+    def _build_expert_pos_ids_and_attn_mask(**kw):
+        return kw
+
+
+def make(ratio, mode="temporal"):
+    torch.manual_seed(0)
+    m = PromptTiny()
+    for p in m.parameters():
+        p.requires_grad_(False)
+    w = Wrap()
+    w.vlm = types.SimpleNamespace(model=types.SimpleNamespace(language_model=m.model))
+    x = {"embeds": torch.randn(1, N_IMG + N_TEXT, 128)}
+    return m, install(w, mode, ratio), KVCollector(m.model.layers), x
+
+
+def test_keeping_every_token_changes_nothing():
+    m, state, c, x = make(1.0)
+    loss, _, _ = kd_loss(m, m.model.layers, c, x, 4, prune=state)
+    assert loss.item() == 0.0 and state["removed"] == 0
+
+
+@pytest.mark.parametrize("mode", ["temporal", "random"])
+def test_student_is_pruned_teacher_is_not(mode):
+    m, state, c, x = make(0.5, mode)
+    seen = []
+    m.model.layers[0].register_forward_pre_hook(lambda _m, a: seen.append(a[0].shape[1]))
+    quantize_layers(m.model.layers, "w2", teacher=True)
+    loss, kv, kl = kd_loss(m, m.model.layers, c, x, 4, prune=state)
+    assert seen == [N_IMG + N_TEXT, N_IMG // 2 + N_TEXT]
+    assert state["keep"][N_IMG:].all() and kv > 0 and kl > 0
+    loss.backward()
+    grads = [p.grad for p in lora_parameters(m.model.layers) if p.grad is not None]
+    assert grads and all(g.isfinite().all() for g in grads) and any(g.abs().sum() > 0 for g in grads)

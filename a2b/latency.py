@@ -1,4 +1,4 @@
-"""장면 1개, 후보 1개의 시간: BF16, MLP 2-bit (forward 마다 PyTorch 로 풀기), MLP 2-bit (kernel).
+"""장면 1개, 후보 1개의 시간: BF16, MLP 2-bit (forward 마다 PyTorch 로 풀기), MLP 2-bit (kernel), 거기서 이미지 토큰 50%.
 
     python -m a2b.latency --model $M --pack <pack.safetensors> --out results/latency/a5000.json
 """
@@ -85,6 +85,10 @@ def main() -> None:
     print("kernel modules", use_kernel(_layers(model)), flush=True)
     torch.cuda.empty_cache()
     result["w2_kernel"] = measure("w2_kernel")
+    from a2b.prune import install
+
+    install(model, "temporal", 0.5)
+    result["w2_kernel_prune50"] = measure("w2_kernel_prune50")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False))

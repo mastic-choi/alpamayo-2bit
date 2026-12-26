@@ -147,7 +147,10 @@ def cot_logprobs(forward_fn, inputs: dict, cot_len: int) -> torch.Tensor:
 
 
 def kd_loss(forward_fn, layers, collector: KVCollector, inputs: dict, cot_len: int,
-            lam: float = 1.0) -> tuple[torch.Tensor, float, float]:
+            lam: float = 1.0, prune: dict | None = None) -> tuple[torch.Tensor, float, float]:
+    """`prune` (state of a2b.prune.install): the teacher sees every token, the student the kept ones; K/V are compared on those."""
+    if prune:
+        prune["on"] = False
     collector.clear()
     set_mode(layers, "teacher")
     if isinstance(forward_fn, torch.nn.Module):
@@ -158,6 +161,8 @@ def kd_loss(forward_fn, layers, collector: KVCollector, inputs: dict, cot_len: i
     collector.active = False
     kt, vt = [x.detach() for x in collector.k], [x.detach() for x in collector.v]
 
+    if prune:
+        prune["on"] = True
     collector.clear()
     set_mode(layers, "student")
     if isinstance(forward_fn, torch.nn.Module):
@@ -167,6 +172,8 @@ def kd_loss(forward_fn, layers, collector: KVCollector, inputs: dict, cot_len: i
     collector.active = False
     ks, vs = list(collector.k), list(collector.v)
     collector.clear()
+    if prune:
+        kt, vt = [x[:, prune["keep"]] for x in kt], [x[:, prune["keep"]] for x in vt]
 
     def rel(s, t):
         s, t = s.float(), t.float()
@@ -232,19 +239,29 @@ def train(args) -> None:
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: _lr_factor(s, total))
     collector = KVCollector(layers)
+    prune = None
+    if args.prune:
+        from a2b.prune import install
+
+        prune = install(model, args.prune, args.keep)
+
+    def load_lora(path) -> None:
+        sd = load_file(path)
+        load_lora_state_dict(layers, {k: v for k, v in sd.items() if not k.startswith("M.")})
+        heal.load_state_dict(model, sd)
 
     step, epoch, pos = 0, 0, 0
     if args.resume:
         st = torch.load(out / "state.pt", weights_only=False)
         step, epoch, pos = st["step"], st["epoch"], st["pos"]
-        sd = load_file(out / f"lora_step{step}.safetensors")
-        load_lora_state_dict(layers, {k: v for k, v in sd.items() if not k.startswith("M.")})
-        heal.load_state_dict(model, sd)
+        load_lora(out / f"lora_step{step}.safetensors")
         opt.load_state_dict(st["optimizer"])
         sched.load_state_dict(st["scheduler"])
         torch.set_rng_state(st["rng_cpu"])
         torch.cuda.set_rng_state(st["rng_cuda"])
         random.setstate(st["rng_py"])
+    elif args.init:
+        load_lora(args.init)
 
     def save() -> None:
         save_file({k: v.contiguous().cpu() for k, v in {**lora_state_dict(layers), **heal.state_dict(model)}.items()},
@@ -267,7 +284,7 @@ def train(args) -> None:
                 cot_len = inputs.pop("cot_len")
                 inputs.pop("cot_start")
                 with torch.autocast("cuda", dtype=torch.bfloat16):
-                    loss, kv, kl = kd_loss(model.vlm, layers, collector, inputs, cot_len, args.lam)
+                    loss, kv, kl = kd_loss(model.vlm, layers, collector, inputs, cot_len, args.lam, prune)
                 (loss / args.accum).backward()
                 tot += loss.item() / args.accum
                 kv_sum += kv / args.accum
@@ -317,6 +334,9 @@ def main() -> None:
     t.add_argument("--max-steps", type=int, default=None)
     t.add_argument("--resume", action="store_true")
     t.add_argument("--low", default="", help="MLP 밖을 낮추는 spec (a2b/heal.py)")
+    t.add_argument("--init", help="start from this LoRA file")
+    t.add_argument("--prune", choices=["temporal", "random"], help="the student sees only --keep of the image tokens")
+    t.add_argument("--keep", type=float, default=0.5)
     args = ap.parse_args()
     gen_cot(args) if args.cmd == "gen-cot" else train(args)
 
