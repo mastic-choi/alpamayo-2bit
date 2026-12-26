@@ -20,10 +20,6 @@
 장비는 RTX A5000 1장입니다. 메모리는 `torch.cuda.set_per_process_memory_fraction`으로 한도를 걸고 쟀습니다. 양자화한 부분의 BF16 weight를 한 번도 GPU에 올리지 않고 packed weight로 바로 모델을 만듭니다.
 
 ### Memory
-<table>
-<tr><th>Result</th><th>Visualization</th></tr>
-<tr><td>
-
 | 구성 | weight | peak allocated | `nvidia-smi` |
 |---|---:|---:|---:|
 | BF16 (원본) | 20.6 GiB | 16 GiB 한도에서 **OOM** | - |
@@ -32,8 +28,8 @@
 | **`deploy_int8`** | **7.77 GiB** | **9.14 GiB** | **9,782 MiB** |
 
 <sub>peak는 LoRA(0.14 GiB)를 붙이고 후보 1개씩 돌린 값입니다. `nvidia-smi`는 CUDA context를 포함한 프로세스 메모리입니다.</sub>
-</td><td width="45%"><img src="figures/layer_bytes.png" width="100%"></td></tr>
-</table>
+
+<a href="./"><img src="figures/layer_bytes.png" width="100%"></a>
 
 <a href="./"><img src="figures/memory_bars.png" width="100%"></a>
 
