@@ -135,7 +135,8 @@ class QuantLinear(nn.Module):
         self._alloc("", bits, group, device)
         self.has_teacher = teacher
         if teacher:
-            self._alloc("t_", *TEACHER, device)
+            self.t_group = _group(in_features, TEACHER[1])
+            self._alloc("t_", TEACHER[0], self.t_group, device)
         self.lora_r = lora_r
         if lora_r > 0:
             self.scaling = lora_alpha / lora_r
@@ -160,7 +161,7 @@ class QuantLinear(nn.Module):
         codes, m.scale, m.zero = _quantize_chunked(w, bits, m.group, clip_search)
         m.qweight = pack(codes, bits)
         if teacher:
-            codes, m.t_scale, m.t_zero = _quantize_chunked(w, *TEACHER, clip_search)
+            codes, m.t_scale, m.t_zero = _quantize_chunked(w, TEACHER[0], m.t_group, clip_search)
             m.t_qweight = pack(codes, TEACHER[0])
         return m
 
@@ -174,10 +175,10 @@ class QuantLinear(nn.Module):
                 raise RuntimeError("teacher mode requested but no teacher buffers")
             bias = None if self.bias is None else self.bias.to(x.dtype)
             if self.out_features > 16384:  # lm_head: 나눠서 푼다
-                y = torch.cat([F.linear(x, self._weight("t_", *TEACHER, x.dtype, slice(r, r + 8192)))
+                y = torch.cat([F.linear(x, self._weight("t_", TEACHER[0], self.t_group, x.dtype, slice(r, r + 8192)))
                                for r in range(0, self.out_features, 8192)], -1)
                 return y if bias is None else y + bias
-            return F.linear(x, self._weight("t_", *TEACHER, x.dtype), bias)
+            return F.linear(x, self._weight("t_", TEACHER[0], self.t_group, x.dtype), bias)
         if self.cache:
             if self._cached is None:
                 self._cached = self._weight("", self.bits, self.group, x.dtype)
