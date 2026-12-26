@@ -9,11 +9,19 @@ export PYTHONPATH=$PWD:$PYTHONPATH
 P=$A/packs/av2
 OUT=results/low_bits
 mkdir -p $OUT
-run() { n=$1; shift; echo "$(date) $n"; $PY -u -m a2b.evaluate run --model $M --out $OUT/$n.jsonl "$@" > $OUT/$n.log 2>&1; echo "$(date) $n rc=$?"; }
+run() {
+  n=$1; shift
+  for try in 1 2 3; do
+    echo "$(date) $n try $try"
+    $PY -u -m a2b.evaluate run --model $M --out $OUT/$n.jsonl "$@" >> $OUT/$n.log 2>&1; rc=$?
+    echo "$(date) $n rc=$rc"
+    [ $rc = 0 ] && break
+  done
+}
 run bf16 --packs $P --cond bf16
 run bf16_nocot --packs $P --cond bf16 --no-cot
 for f in 2 1; do
-  $PY -u -m a2b.av2 pack --model $M --data $A/data/av2 --out $A/packs/av2_f$f --frames $f > $OUT/pack_f$f.log 2>&1; echo "$(date) pack f$f rc=$?"
+  $PY -u -m a2b.av2 pack --model $M --data $A/data/av2 --out $A/packs/av2_f$f --frames $f > $OUT/pack_f$f.log 2>&1; rc=$?; echo "$(date) pack f$f rc=$rc"
   run bf16_f$f --packs $A/packs/av2_f$f --cond bf16 --tag f$f
 done
 $PY -m a2b.evaluate summary $OUT/*.jsonl > $OUT/summary.md

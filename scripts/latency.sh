@@ -7,5 +7,5 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 cd "$(dirname "$0")/.."
 export PYTHONPATH=$PWD:$PYTHONPATH
 nvcc -O3 --use_fast_math -arch=sm_86 -shared -Xcompiler -fPIC kernel/gemv_lowbit.cu -o kernel/gemv_lowbit.so || exit 1
-$PY -u -m a2b.latency --model $M --pack "$(ls $A/packs/av2/*.safetensors | head -1)" --out results/latency/a5000.json
-echo "$(date) latency rc=$?"
+$PY -u -m a2b.latency --model $M --pack "$(ls $A/packs/av2/*.safetensors | head -1)" --out results/latency/a5000.json; rc=$?
+echo "$(date) latency rc=$rc"

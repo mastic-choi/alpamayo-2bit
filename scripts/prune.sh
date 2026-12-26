@@ -8,7 +8,10 @@ cd "$(dirname "$0")/.."
 export PYTHONPATH=$PWD:$PYTHONPATH
 OUT=results/low_bits
 for m in temporal random; do
-  echo "$(date) $m"
-  $PY -u -m a2b.evaluate run --model $M --packs $A/packs/av2 --cond bf16 --prune $m --keep 0.5 --out $OUT/bf16_${m}50.jsonl > $OUT/bf16_${m}50.log 2>&1
-  echo "$(date) $m rc=$?"
+  for try in 1 2 3; do
+    echo "$(date) $m try $try"
+    $PY -u -m a2b.evaluate run --model $M --packs $A/packs/av2 --cond bf16 --prune $m --keep 0.5 --out $OUT/bf16_${m}50.jsonl >> $OUT/bf16_${m}50.log 2>&1; rc=$?
+    echo "$(date) $m rc=$rc"
+    [ $rc = 0 ] && break
+  done
 done

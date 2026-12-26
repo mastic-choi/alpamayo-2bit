@@ -117,6 +117,25 @@ def _sample(model, pack: dict, n_cand: int, chunk: int, seed: int, idx: int):
     return np.concatenate(preds), cots, has_anchor
 
 
+def _sample_oom(model, pack: dict, n_cand: int, chunk: int, seed: int, idx: int):
+    """_sample, but out of memory (a CoT that never ends) is retried: same draw with an empty cache, then one candidate at a time.
+
+    Returns (*_sample, chunk used). chunk 1 draws other candidates than chunk 2, so the row records it.
+    """
+    import gc
+
+    import torch
+
+    for c in (chunk, chunk, 1):
+        try:
+            return *_sample(model, pack, n_cand, c, seed, idx), c
+        except torch.OutOfMemoryError as e:
+            print(f"OOM idx={idx} chunk={c}: {str(e)[:80]}", flush=True)
+        gc.collect()  # outside the except block, so the traceback no longer holds the tensors
+        torch.cuda.empty_cache()
+    raise RuntimeError(f"out of memory at idx={idx} even with chunk 1")
+
+
 def _row(pack, pred_xy, cots, has_anchor, cond, n_cand, sec) -> dict:
     gt = pack["ego_future_xyz"][0, 0, :, :2].numpy()
     return {
@@ -135,6 +154,9 @@ def run(a: argparse.Namespace) -> None:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = _done_keys(out)
+    if len(done) >= len(_pack_files(a.packs)) > 0:
+        print(f"{out}: all {len(done)} done", flush=True)
+        return
     model = load_model(a.model)
     _prepare(model, a.cond, a.lora, a.low)
     if a.no_cot:
@@ -149,9 +171,11 @@ def run(a: argparse.Namespace) -> None:
         if (m["clip_id"], m["t0_us"]) in done:
             continue
         t = time.time()
-        pred_xy, cots, has_anchor = _sample(model, pack, a.n_cand, a.chunk, a.seed, idx)
+        pred_xy, cots, has_anchor, chunk = _sample_oom(model, pack, a.n_cand, a.chunk, a.seed, idx)
         row = _row(pack, pred_xy, cots, has_anchor, a.cond, a.n_cand, time.time() - t)
         row["peak_gib"] = torch.cuda.max_memory_allocated() / 2**30
+        if chunk != a.chunk:
+            row["chunk"] = chunk
         if a.lora:
             row["lora"] = True
         if a.prune:
