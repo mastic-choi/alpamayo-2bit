@@ -11,6 +11,7 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file, save_file
 
+from a2b import heal
 from a2b.quant import (load_lora_state_dict, lora_parameters, lora_state_dict,
                        quantize_layers, set_mode)
 
@@ -149,6 +150,8 @@ def kd_loss(forward_fn, layers, collector: KVCollector, inputs: dict, cot_len: i
             lam: float = 1.0) -> tuple[torch.Tensor, float, float]:
     collector.clear()
     set_mode(layers, "teacher")
+    if isinstance(forward_fn, torch.nn.Module):
+        heal.set_mode(forward_fn, "teacher")
     collector.active = True
     with torch.no_grad():
         lp_t = cot_logprobs(forward_fn, inputs, cot_len)
@@ -157,6 +160,8 @@ def kd_loss(forward_fn, layers, collector: KVCollector, inputs: dict, cot_len: i
 
     collector.clear()
     set_mode(layers, "student")
+    if isinstance(forward_fn, torch.nn.Module):
+        heal.set_mode(forward_fn, "student")
     collector.active = True
     lp_s = cot_logprobs(forward_fn, inputs, cot_len)
     collector.active = False
@@ -218,10 +223,12 @@ def train(args) -> None:
         p.requires_grad_(False)
     layers = _lm_layers(model)
     quantize_layers(layers, args.config, lora_r=32, lora_alpha=64, teacher=True)
+    if args.low:
+        print(f"low {args.low}: {heal.convert(model, args.low)} modules", flush=True)
     model.vlm.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.vlm.train()  # checkpointing is only applied in train mode
 
-    params = lora_parameters(layers)
+    params = lora_parameters(layers) + heal.parameters(model)
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: _lr_factor(s, total))
     collector = KVCollector(layers)
@@ -230,7 +237,9 @@ def train(args) -> None:
     if args.resume:
         st = torch.load(out / "state.pt", weights_only=False)
         step, epoch, pos = st["step"], st["epoch"], st["pos"]
-        load_lora_state_dict(layers, load_file(out / f"lora_step{step}.safetensors"))
+        sd = load_file(out / f"lora_step{step}.safetensors")
+        load_lora_state_dict(layers, {k: v for k, v in sd.items() if not k.startswith("M.")})
+        heal.load_state_dict(model, sd)
         opt.load_state_dict(st["optimizer"])
         sched.load_state_dict(st["scheduler"])
         torch.set_rng_state(st["rng_cpu"])
@@ -238,7 +247,7 @@ def train(args) -> None:
         random.setstate(st["rng_py"])
 
     def save() -> None:
-        save_file({k: v.contiguous().cpu() for k, v in lora_state_dict(layers).items()},
+        save_file({k: v.contiguous().cpu() for k, v in {**lora_state_dict(layers), **heal.state_dict(model)}.items()},
                   str(out / f"lora_step{step}.safetensors"))
         state = {"optimizer": opt.state_dict(), "scheduler": sched.state_dict(), "step": step,
                  "epoch": epoch, "pos": pos, "rng_cpu": torch.get_rng_state(),
@@ -307,6 +316,7 @@ def main() -> None:
     t.add_argument("--save-every", type=int, default=50)
     t.add_argument("--max-steps", type=int, default=None)
     t.add_argument("--resume", action="store_true")
+    t.add_argument("--low", default="", help="MLP 밖을 낮추는 spec (a2b/heal.py)")
     args = ap.parse_args()
     gen_cot(args) if args.cmd == "gen-cot" else train(args)
 

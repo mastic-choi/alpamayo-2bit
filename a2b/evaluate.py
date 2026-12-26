@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from a2b import heal
 from a2b.metrics import ade, bootstrap_ci, min_ade
 from a2b.quant import DEPLOY
 
@@ -18,7 +19,7 @@ def _layers(model):
     return model.vlm.model.language_model.layers
 
 
-def _prepare(model, cond: str, lora: str | None) -> None:
+def _prepare(model, cond: str, lora: str | None, low: str | None = None) -> None:
     from safetensors.torch import load_file
 
     from a2b.quant import fake_quant_named, materialize_cache, quantize_layers
@@ -31,6 +32,11 @@ def _prepare(model, cond: str, lora: str | None) -> None:
             fake_quant_named(model, cond)
     elif lora:
         raise ValueError("--lora needs a quantized cond")
+    for parts, bits in heal.parse(low or ""):  # extra non-MLP parts at this many bits (accuracy only, in place)
+        print(f"low {parts}:{bits}: {len(fake_quant_named(model, parts, bits))} modules", flush=True)
+    if lora:  # LoRA of the non-MLP parts, if the file has any
+        n = heal.merge(model, load_file(lora))
+        print(f"merged {n} non-MLP LoRA modules", flush=True)
     import gc
 
     import torch
@@ -48,6 +54,29 @@ def _done_keys(out: Path) -> set[tuple[str, int]]:
 
 def _pack_files(packs: str) -> list[Path]:
     return sorted(Path(packs).glob("*.safetensors"))
+
+
+def _skip_cot(model) -> None:
+    """Force the two closing tokens right away, so the VLM writes no reasoning text before the trajectory."""
+    import torch
+    from transformers import LogitsProcessorList
+
+    ids = model.tokenizer.convert_tokens_to_ids(["<|cot_end|>", "<|traj_future_start|>"])
+    assert ids == [155678, 155681], ids  # the tail of every teacher CoT in results/av2/cot_av2.jsonl
+    orig = model.vlm.generate
+
+    def generate(*args, **kw):
+        start = kw["input_ids"].shape[1]
+
+        def force(input_ids, scores):
+            out = torch.full_like(scores, float("-inf"))
+            out[:, ids[min(input_ids.shape[1] - start, 1)]] = 0
+            return out
+
+        kw["logits_processor"] = LogitsProcessorList([*(kw.get("logits_processor") or []), force])
+        return orig(*args, **kw)
+
+    model.vlm.generate = generate
 
 
 # Adapted from NVlabs/alpamayo1.5 (Apache-2.0): sample_trajectories_from_data_with_vlm_rollout call and _find_eos_offset
@@ -107,7 +136,13 @@ def run(a: argparse.Namespace) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     done = _done_keys(out)
     model = load_model(a.model)
-    _prepare(model, a.cond, a.lora)
+    _prepare(model, a.cond, a.lora, a.low)
+    if a.no_cot:
+        _skip_cot(model)
+    if a.prune:
+        from a2b.prune import install
+
+        install(model, a.prune, a.keep)
     for idx, f in enumerate(_pack_files(a.packs)):
         pack = load_pack(f)
         m = pack["meta"]
@@ -119,6 +154,11 @@ def run(a: argparse.Namespace) -> None:
         row["peak_gib"] = torch.cuda.max_memory_allocated() / 2**30
         if a.lora:
             row["lora"] = True
+        if a.prune:
+            row["removed_tokens"] = model._prune_state["removed"]
+        for tag in (a.low, "nocot" if a.no_cot else None, f"{a.prune}{round(a.keep * 100)}" if a.prune else None, a.tag):
+            if tag:
+                row["cond"] += "+" + tag
         with open(out, "a") as fo:
             fo.write(json.dumps(row) + "\n")
         print(f"{f.name} minADE={row['min_ade_6p4']:.3f} fail={row['cot_fail']} {row['sec']:.1f}s peak={row['peak_gib']:.2f}GiB", flush=True)
@@ -524,6 +564,11 @@ def main() -> None:
 
     s = sub.add_parser("run")
     common(s)
+    s.add_argument("--no-cot", action="store_true")
+    s.add_argument("--prune", choices=["temporal", "random"], help="drop image tokens before the language model")
+    s.add_argument("--keep", type=float, default=0.5)
+    s.add_argument("--tag", help="extra label, e.g. f1 for one-frame packs")
+    s.add_argument("--low", help="parts:bits, e.g. kv,qo:2 (parts from quant.PARTS)")
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
     s.add_argument("--seed", type=int, default=0)

@@ -172,7 +172,12 @@ class QuantLinear(nn.Module):
         if self.mode == "teacher":
             if not self.has_teacher:
                 raise RuntimeError("teacher mode requested but no teacher buffers")
-            return F.linear(x, self._weight("t_", *TEACHER, x.dtype))
+            bias = None if self.bias is None else self.bias.to(x.dtype)
+            if self.out_features > 16384:  # lm_head: 나눠서 푼다
+                y = torch.cat([F.linear(x, self._weight("t_", *TEACHER, x.dtype, slice(r, r + 8192)))
+                               for r in range(0, self.out_features, 8192)], -1)
+                return y if bias is None else y + bias
+            return F.linear(x, self._weight("t_", *TEACHER, x.dtype), bias)
         if self.cache:
             if self._cached is None:
                 self._cached = self._weight("", self.bits, self.group, x.dtype)
@@ -252,14 +257,14 @@ def quantize_named(model, parts, skeleton=False, device="cuda") -> list[str]:
 
 
 @torch.no_grad()
-def fake_quant_named(model, parts) -> list[str]:
-    """Eval only: INT8 round trip of the weights in place (same numbers as QuantLinear/QuantEmbedding, no packing)."""
+def fake_quant_named(model, parts, bits: int = 8) -> list[str]:
+    """Eval only: `bits` (default INT8; 2-bit uses group 32) round trip of the weights in place (same numbers as QuantLinear/QuantEmbedding, no packing)."""
     targets = int8_targets(model, parts)
     for n, m in targets.items():
         w = m.weight.data
-        g = _group(w.shape[1], 128)
+        g = _group(w.shape[1], 32 if bits == 2 else 128)
         for r in range(0, w.shape[0], 4096):
-            c, s, z = quantize(w[r:r + 4096], 8, g)
+            c, s, z = quantize(w[r:r + 4096], bits, g)
             w[r:r + 4096] = dequantize(c, s, z, g, w.dtype)
     return list(targets)
 

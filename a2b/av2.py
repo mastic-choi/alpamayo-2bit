@@ -132,7 +132,8 @@ def pack_data(data: dict, processor, out_dir: Path) -> Path:
     from alpamayo1_5 import helper
 
     # create_message wants one (N,C,H,W) tensor; the AV2 cameras differ in size, so put the real images in afterwards
-    msgs = helper.create_message(frames=torch.zeros(len(data["image_frames"]) * 4, 3, 1, 1), camera_indices=data["camera_indices"])
+    msgs = helper.create_message(frames=torch.zeros(sum(map(len, data["image_frames"])), 3, 1, 1), camera_indices=data["camera_indices"],
+                                 num_frames_per_camera=len(data["image_frames"][0]))
     imgs = iter(f for cam in data["image_frames"] for f in cam)
     for part in msgs[1]["content"]:
         if part["type"] == "image":
@@ -158,6 +159,8 @@ def _pack_cli(a: argparse.Namespace) -> None:
             continue
         try:
             data = build(log, u, root)
+            data["image_frames"] = [cam[-a.frames:] for cam in data["image_frames"]]  # t0 에 가까운 것만 남긴다
+            data["frame_timestamps_ns"] = [ts[-a.frames:] for ts in data["frame_timestamps_ns"]]
             path = pack_data(data, processor, out)
         except Exception as e:  # keep going; failures are listed for a later retry
             with open(out / "failures.jsonl", "a") as f:
@@ -177,6 +180,7 @@ def main() -> None:
     p.add_argument("--out", required=True)
     p.add_argument("--n", type=int, default=100)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--frames", type=int, default=4, choices=[1, 2, 3, 4], help="frames per camera")
     _pack_cli(p.parse_args())
 
 
