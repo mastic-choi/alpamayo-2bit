@@ -46,7 +46,9 @@ def pick(a) -> None:
 
 
 def _load(a) -> tuple[list[str], dict, dict]:
-    scenes, why = json.loads(Path(a.scenes).read_text()), json.loads(Path(a.scenes).with_suffix(".why.json").read_text())
+    scenes, reasons = json.loads(Path(a.scenes).read_text()), Path(a.scenes).with_suffix(".why.json")
+    picked = json.loads(reasons.read_text()) if reasons.exists() else {}
+    why = {s: f"among the worst of {picked[s]}" if s in picked else "random scene, not selected" for s in scenes}
     tr = {}
     for spec in a.traj:
         name, path = spec.split("=", 1)
@@ -74,15 +76,21 @@ def right_offset(xy: np.ndarray, gt: np.ndarray) -> np.ndarray:
     return (d[:, 1] * v[:, 0] - d[:, 0] * v[:, 1]) / (np.linalg.norm(d, axis=1) + 1e-9)
 
 
+def offsets(path) -> np.ndarray:
+    """[scenes, 3]: right offset at 1, 2, 3 s, median over the candidates."""
+    z = np.load(path)
+    return np.array([np.median([right_offset(c, g[:, :2])[[9, 19, 29]] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
+
+
+def model_lean(path: str) -> float:
+    """Metres to the right at 3 s that stay when the scene is mirrored."""
+    return float((offsets(path) + offsets(path.replace(".npz", "_mirror.npz")))[:, 2].mean() / 2)
+
+
 def bias(a) -> None:
     from a2b.metrics import bootstrap_ci
 
-    at, base = [9, 19, 29], None  # 1, 2, 3 s
-
-    def offsets(path):
-        z = np.load(path)
-        return np.array([np.median([right_offset(c, g[:, :2])[at] for c in p], 0) for p, g in zip(z["pred_xy"], z["gt_xyz"])])
-
+    base = None
     for spec in a.traj:
         name, path = spec.split("=", 1)
         off = offsets(path)
@@ -141,14 +149,44 @@ def draw(a) -> None:
         bx.grid(alpha=0.3)
         bx.set(xlabel="left  <-  lateral [m]  ->  right", ylabel="forward [m]", title="bird's-eye view (thick = best of 6, dots every 1 s)")
         bx.legend(fontsize=11, loc="best")
-        fig.suptitle(f"#{i + 1}  among the worst of {why[s]}   ({log[:8]})", fontsize=14)
+        fig.suptitle(f"#{i + 1}  {why[s]}   ({log[:8]})", fontsize=14)
         for k, (line, color) in enumerate(text):
             fig.text(0.02, 0.065 - 0.02 * k, line, color=color, fontsize=11)
-        fig.text(0.98, 0.005, ATTR + "  |  worst cases, selected", ha="right", fontsize=8, color="dimgray")
+        fig.text(0.98, 0.005, ATTR, ha="right", fontsize=8, color="dimgray")
         fig.subplots_adjust(0.01, 0.13, 0.98, 0.93, 0.08)
         fig.savefig(out / f"worst_{i + 1}.png", dpi=90)
         plt.close(fig)
         print(out / f"worst_{i + 1}.png", [x[0] for x in lines[1:]], flush=True)
+
+
+def grid(a) -> None:
+    """All scenes from above in one picture: every candidate of every model."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    scenes, _, tr = _load(a)
+    rows = -(-len(scenes) // 6)
+    fig, axs = plt.subplots(rows, 6, figsize=(18, 3.6 * rows), squeeze=False)
+    for ax in axs.flat[len(scenes):]:
+        ax.axis("off")
+    for i, (ax, s) in enumerate(zip(axs.flat, scenes)):
+        for (name, (pred, _, gt, _)), color in zip(tr.items(), COLORS):
+            for k, p in enumerate(pred[i]):
+                ax.plot(-p[:, 1], p[:, 0], color=color, lw=1.6, alpha=0.75, label=name if k == 0 else None)
+        ax.plot(-gt[i][:, 1], gt[i][:, 0], "k--", lw=2, label="real drive")
+        half = max(6.0, 1.1 * max(abs(line.get_xdata()).max() for line in ax.lines))
+        ax.set_xlim(-half, half)  # the middle of each panel is straight ahead; both axes in metres, not to the same scale
+        ax.axvline(0, color="gray", lw=0.6)
+        ax.grid(alpha=0.25)
+        ax.set_title(f"#{i + 1} {s[:8]}", fontsize=9)
+        ax.tick_params(labelsize=7)
+    fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="upper center", ncol=len(tr) + 1, fontsize=13)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.5 / (3.6 * rows)))
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    fig.savefig(Path(a.out) / "grid.png", dpi=85)
+    print(Path(a.out) / "grid.png")
 
 
 def video(a) -> None:
@@ -221,8 +259,8 @@ def video(a) -> None:
         bx.set(xlabel="left  <-  lateral [m]  ->  right", ylabel="forward [m]", title="dots: where each path is at this moment")
         bx.legend(fontsize=10, loc="best")
         ax.set(xlim=(0, rig.size[0]), ylim=(rig.size[1], 0))
-        fig.suptitle(f"#{i + 1}  among the worst of {why[s]}   ({log[:8]})", fontsize=13)
-        fig.text(0.99, 0.005, ATTR + "  |  worst cases, selected  |  paths predicted once at t = 0", ha="right", fontsize=8, color="dimgray")
+        fig.suptitle(f"#{i + 1}  {why[s]}   ({log[:8]})", fontsize=13)
+        fig.text(0.99, 0.005, ATTR + "  |  paths predicted once at t = 0", ha="right", fontsize=8, color="dimgray")
         plan = list(range(16)) + [15] * 15 + list(range(16, 80)) + [79] * 10
 
         def step(f):
@@ -252,7 +290,7 @@ def main() -> None:
     s.add_argument("--old-run", help="only the old scenes picked for this run")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=pick)
-    for name, fn in (("draw", draw), ("video", video)):
+    for name, fn in (("draw", draw), ("video", video), ("grid", grid)):
         s = sub.add_parser(name)
         s.add_argument("--scenes", required=True)
         s.add_argument("--traj", nargs="+", required=True, help="label=file.npz from a2b.evaluate traj")

@@ -129,6 +129,7 @@ class QuantLinear(nn.Module):
         self.bits, self.group = bits, group
         self.bias = nn.Parameter(torch.empty(out_features, dtype=torch.bfloat16, device=device),
                                  requires_grad=False) if bias else None
+        self.shift = None  # student only: takes out the constant part of the quantization error (a2b/shift.py)
         self.mode = "student"
         self.cache = False
         self._cached = None
@@ -194,6 +195,8 @@ class QuantLinear(nn.Module):
         return self._add_lora(x, F.linear(x, w, None if self.bias is None else self.bias.to(x.dtype)))
 
     def _add_lora(self, x, y):
+        if self.shift is not None:
+            y = y + self.shift.to(x.dtype)
         if self.lora_r > 0:
             y = y + ((x @ self.lora_A.to(x.dtype).T) @ self.lora_B.to(x.dtype).T) * self.scaling
         return y

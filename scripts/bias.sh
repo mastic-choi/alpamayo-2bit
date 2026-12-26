@@ -8,21 +8,30 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1 PYTHONP
 W=results/worst/bias; ALL=expert,kv,qo,lm_head,embed,vision; mkdir -p $W
 LOW=$(cat runs/combo/spec.txt); AWQ=$(cat runs/awq/use.txt 2>/dev/null); LORA=runs/combo/lora_step279.safetensors
 $PY -c "import json, random; k = sorted({f\"{r['clip_id']}_{r['t0_us']}\" for r in map(json.loads, open('results/low_bits/bf16.jsonl'))}); json.dump(random.Random(0).sample(k, 30), open('$W/scenes.json', 'w'))"
-t() {
+t() {  # MIRROR= 이면 원래 장면만 (같은 난수를 쓴 원본과의 차이로 본다)
   n=$1; shift
-  [ -f $W/${n}_mirror.npz ] && return
-  $PY -u -m a2b.evaluate traj --model $M --packs $A/packs/av2 --scenes $W/scenes.json --n-cand 2 --mirror --out $W/$n.npz "$@" > $W/$n.log 2>&1; rc=$?; echo "$(date) BIAS $n rc=$rc"
-  T=; for k in bf16 all2_noawq after before mlp_healed mlp attn vision embhead; do [ -f $W/$k.npz ] && T="$T $k=$W/$k.npz"; done
-  $PY -m a2b.worst bias --traj $T | tee $W/bias.txt
+  [ -f $W/$n${MIRROR:+_mirror}.npz ] && return
+  $PY -u -m a2b.evaluate traj --model $M --packs $A/packs/av2 --scenes $W/scenes.json --n-cand 2 ${MIRROR:+--mirror} --out $W/$n.npz "$@" > $W/$n.log 2>&1; rc=$?; echo "$(date) BIAS $n rc=$rc"
+  T=; for k in bf16 all2_noawq all2_shift attn vision embhead expert mlp mlp_healed before after; do [ -f $W/$k.npz ] && T="$T $k=$W/$k.npz"; done
+  $PY -m a2b.worst bias --traj $T > $W/bias.txt; grep "^$n:" -A1 $W/bias.txt
 }
+MIRROR=1
 t bf16 --cond bf16
 t all2_noawq --cond w2 --low $ALL:2
 t after --cond w2 --low "$LOW" $AWQ --lora $LORA
+MIRROR=  # AWQ 없이 한 부분씩 2-bit: 어느 부분이 경로를 미는지
+t attn --cond w2 --low kv,qo:2
+t mlp --cond w2
+t vision --cond w2 --low vision:2
+# 일정한 밀림만 빼면 치우침이 없어지는지
+S=$W/means.safetensors
+[ -f $S ] || { $PY -u -m a2b.shift --model $M --packs $A/packs/av2_train --out $S > $W/shift.log 2>&1; rc=$?; echo "$(date) BIAS means rc=$rc"; }
+MIRROR=1
+t all2_shift --cond w2 --low $ALL:2 --shift $S
+MIRROR=
+t embhead --cond w2 --low embed,lm_head:2
+t expert --cond w2 --low expert:2
+MIRROR=1
 t mlp_healed --cond w2 --lora $A/runs/w2_av2/lora_step279.safetensors
 t before --cond w2 --low "$LOW" $AWQ
-t mlp --cond w2
-# AWQ 없이 한 부분씩 2-bit: 어느 부분이 경로를 미는지
-t attn --cond w2 --low kv,qo:2
-t vision --cond w2 --low vision:2
-t embhead --cond w2 --low embed,lm_head:2
 echo "$(date) BIAS DONE"

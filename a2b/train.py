@@ -233,9 +233,16 @@ def train(args) -> None:
         from a2b.awq import apply
 
         print(f"awq: {apply(model, args.awq, args.low)} groups", flush=True)
+    if args.shift:
+        from a2b import shift
+
+        means = shift.load(args.shift)
+        want = shift.outputs(shift.linears(model, args.low), means)
     quantize_layers(layers, args.config, lora_r=32, lora_alpha=64, teacher=True)
     if args.low:
         print(f"low {args.low}: {heal.convert(model, args.low)} modules", flush=True)
+    if args.shift:
+        print(f"relative shift removed {shift.correct(shift.linears(model, args.low), means, want):.4f}", flush=True)
     model.vlm.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.vlm.train()  # checkpointing is only applied in train mode
 
@@ -339,6 +346,7 @@ def main() -> None:
     t.add_argument("--resume", action="store_true")
     t.add_argument("--low", default="", help="MLP 밖을 낮추는 spec (a2b/heal.py)")
     t.add_argument("--awq", help="scales from a2b.awq, used on the 2-bit parts; the LoRA then only fits a model with the same scales")
+    t.add_argument("--shift", help="mean inputs from a2b.shift (made with the same --awq); the LoRA then only fits a model with it")
     t.add_argument("--init", help="start from this LoRA file")
     t.add_argument("--prune", choices=["temporal", "random"], help="the student sees only --keep of the image tokens")
     t.add_argument("--keep", type=float, default=0.5)
