@@ -46,3 +46,10 @@ def test_fit_lowers_the_error_when_few_channels_dominate():
     s, before, after = awq.fit([lin], x)
     assert after < 0.7 * before and s.isfinite().all()
     assert abs(awq._error([lin], x, s, 2) - after) < 1e-6
+
+
+def test_weight_mean_in_chunks_matches_the_whole(monkeypatch):
+    w = torch.randn(37, 16)
+    whole = (w.abs() / w.abs().amax(1, keepdim=True)).mean(0)
+    monkeypatch.setattr(awq, "ROWS", 8)
+    torch.testing.assert_close(awq._weight_mean(w), whole)

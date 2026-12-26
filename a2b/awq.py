@@ -53,13 +53,21 @@ def _error(linears, x: torch.Tensor, s: torch.Tensor, bits: int) -> float:
     return total
 
 
+def _weight_mean(w: torch.Tensor) -> torch.Tensor:
+    """Mean over rows of |w| relative to the row's largest, in chunks: lm_head in fp32 is 2.4 GiB."""
+    total = torch.zeros(w.shape[1], device=w.device)
+    for r in range(0, w.shape[0], ROWS):
+        c = w[r:r + ROWS].float().abs()
+        total += (c / c.amax(1, keepdim=True).clamp_min(1e-6)).sum(0)
+    return total / w.shape[0]
+
+
 @torch.no_grad()
 def fit(linears, x: torch.Tensor, bits: int = 2, steps: int = 20) -> tuple[torch.Tensor, float, float]:
     """Best s on a grid that holds s = 1. Returns (s, error without, error with)."""
     x = x.float()
     xm = x.abs().mean(0).clamp_min(1e-6)
-    wm = torch.stack([(l.weight.data.float().abs() / l.weight.data.float().abs().amax(1, keepdim=True).clamp_min(1e-6)).mean(0)
-                      for l in linears]).mean(0).clamp_min(1e-6)
+    wm = torch.stack([_weight_mean(l.weight.data) for l in linears]).mean(0).clamp_min(1e-6)
     best = torch.ones_like(xm)
     base = low = _error(linears, x, best, bits)
     for k in range(steps):
