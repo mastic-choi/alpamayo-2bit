@@ -571,12 +571,12 @@ def traj(a: argparse.Namespace) -> None:
     files = _pack_files(a.packs)
     scenes = json.loads(Path(a.scenes).read_text())
     model = load_model(a.model)
-    _prepare(model, a.cond, a.lora)
+    _prepare(model, a.cond, a.lora, a.low)
     pred, gt, hist, cots_all = [], [], [], []
     for name in scenes:
         idx = [f.name for f in files].index(name + ".safetensors")
         pack = load_pack(files[idx])
-        pred_xy, cots, _ = _sample(model, pack, a.n_cand, a.chunk, a.seed, idx)
+        pred_xy, cots, _, _ = _sample_oom(model, pack, a.n_cand, a.chunk, a.seed, idx)
         pred.append(pred_xy)
         gt.append(pack["ego_future_xyz"][0, 0].numpy())
         hist.append(pack["ego_history_xyz"][0, 0].numpy())
@@ -620,6 +620,7 @@ def main() -> None:
     s = sub.add_parser("traj")
     common(s)
     s.add_argument("--scenes", required=True, help="json list of pack file stems")
+    s.add_argument("--low", help="as in run")
     s.add_argument("--n-cand", type=int, default=6)
     s.add_argument("--chunk", type=int, default=2)
     s.add_argument("--seed", type=int, default=0)
