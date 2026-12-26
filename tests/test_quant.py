@@ -396,3 +396,22 @@ def test_low_bit_parts_match_fake_quant_and_reload(tmp_path, bits):
     sd = {"M.vlm.lm_head.lora_A": torch.randn(4, 256) * 0.1, "M.vlm.lm_head.lora_B": torch.randn(300, 4) * 0.1}
     assert heal.attach(fresh, sd) == heal.merge(ref, sd) == 1
     assert torch.allclose(fresh.vlm.lm_head(x), ref.vlm.lm_head(x), atol=1e-4)
+
+
+def test_int8_inputs_rounds_only_the_named_parts():
+    from a2b.quant import int8_inputs, round_int8
+
+    x = torch.randn(3, 7, 64) * torch.tensor([1e-3, 1.0, 1e3]).view(3, 1, 1)
+    r = round_int8(x)
+    assert ((r - x).abs() <= x.abs().amax(-1, keepdim=True) / 254 * 1.001).all()
+    assert round_int8(torch.zeros(2, 4)).eq(0).all()
+
+    class Net(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lm_head, self.other = torch.nn.Linear(64, 5), torch.nn.Linear(64, 5)
+
+    m = Net()
+    assert int8_inputs(m, "lm_head,mlp") == 1
+    assert torch.equal(m.lm_head(x), torch.nn.functional.linear(r, m.lm_head.weight, m.lm_head.bias))
+    assert torch.equal(m.other(x), torch.nn.functional.linear(x, m.other.weight, m.other.bias))

@@ -275,6 +275,23 @@ def fake_quant_named(model, parts, bits: int = 8) -> list[str]:
     return list(targets)
 
 
+def round_int8(x: torch.Tensor) -> torch.Tensor:
+    """Symmetric INT8 with one scale per token (its largest value), as an integer kernel would see it."""
+    f = x.float()
+    s = f.abs().amax(-1, keepdim=True).clamp_min(1e-8) / 127
+    return ((f / s).round() * s).to(x.dtype)
+
+
+def int8_inputs(model, parts: str) -> int:
+    """Accuracy check of integer compute: rounds the inputs of the Linears of `parts` ("mlp" or names in PARTS)."""
+    pats = {**PARTS, "mlp": r"\.language_model\.layers\.\d+\.mlp\.(gate|up|down)_proj$"}
+    pat = re.compile("|".join(pats[p] for p in parts.split(",")))
+    mods = [m for n, m in model.named_modules() if isinstance(m, (nn.Linear, QuantLinear)) and pat.search(n)]
+    for m in mods:
+        m.register_forward_pre_hook(lambda _m, x: (round_int8(x[0]), *x[1:]))
+    return len(mods)
+
+
 def _qlinears(layers):
     for i, layer in enumerate(layers):
         for name, m in layer.mlp.named_children():

@@ -28,8 +28,12 @@ run() {
     [ $rc = 0 ] && break
   done
 }
+MIX=(--cond w2 --low "$(cat runs/combo/spec.txt)" $AWQ --lora $LORA)
+# 정수 계산 (2/4-bit weight x INT8 입력) 이 정확도를 지키는지. 비전은 따로 본다
+run combo_lora_a8 "${MIX[@]}" --a8 mlp,kv,qo,lm_head,expert
+run combo_lora_a8_vision "${MIX[@]}" --a8 mlp,kv,qo,lm_head,expert,vision
 run w2_expert2_awq --cond w2 --low expert:2 $AWQ
 run w2_vision2 --cond w2 --low vision:2
 run bf16_seed1 --cond bf16 --seed 1 --tag seed1
-run combo_lora_steps5 --cond w2 --low "$(cat runs/combo/spec.txt)" $AWQ --lora $LORA --steps 5
+run combo_lora_steps5 "${MIX[@]}" --steps 5
 echo "$(date) EXTRA DONE"
