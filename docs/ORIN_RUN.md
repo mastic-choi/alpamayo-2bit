@@ -51,6 +51,6 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
 python -m a2b.compact demo --dir mix/packed --packs packs --n 1 --cap-gib 6.5 --int8 llm --report orin.json
 ```
 
-메모리가 부족하면 `--prune random`을 붙입니다. 이미지 토큰의 50%만 씁니다.
+메모리가 부족하면 `--prune random`을 붙입니다. 이미지 토큰의 50%만 씁니다(A5000에서 2.31초 → 1.93초, 최대 5.34 → 5.04 GiB). 평균 오차는 1.917 → 2.005 m로 늘었고, 100장면으로는 우연과 구분되지 않습니다.
 
 돌려줄 것: `orin.json`, `tegrastats.log`, 전력 모드, JetPack 버전. `orin.json`의 `latency_ms`가 단계별 시간이고, 보드에 `nvidia-smi`가 없으면 `process_gib`는 비어 있습니다.
