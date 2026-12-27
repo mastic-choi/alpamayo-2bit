@@ -116,7 +116,7 @@ RTX A5000, 장면 1개, 후보 1개, 추론 텍스트 10 token입니다.
 ## Models
 | 모델 | 내용 | 공개 |
 |---|---|---|
-| **새 조합 (2-bit + 4-bit)** | **Orin 8GB용 권장.** 실제 저장 형식 4.36 GiB, 원본 weight 불필요 | 업로드 준비 중 (`mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed`) |
+| **새 조합 (2-bit + 4-bit)** | **Orin 8GB용 권장.** 실제 저장 형식 4.36 GiB, 원본 weight 불필요 | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed) |
 | 전체 2-bit | 새 조합에서 vision까지 2-bit | healing 뒤 공개 예정 |
 | `deploy_int8` | 16GB GPU용. MLP 2-bit/4-bit + 나머지 INT8, 7.77 GiB, 1.973 m | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-W2-INT8) |
 | `w2` + LoRA, `deploy_mixed` | MLP 2-bit와 회복 LoRA | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-W2-LoRA-AV2) |
