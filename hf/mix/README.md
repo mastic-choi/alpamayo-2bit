@@ -26,8 +26,9 @@ Code (MIT): https://github.com/mastic-choi/alpamayo-2bit
 | `lora_step279.safetensors` | LoRA that restores accuracy after quantization; only fits a model with the scales below |
 | `awq_scales.safetensors` | AWQ scales for the 2-bit parts |
 | `spec.txt` | bits per part |
+| `packed/` | the whole model in real 2/4-bit storage with the LoRA (4.36 GiB); needs no base checkpoint |
 
-This first upload has no weights: the code quantizes the base checkpoint with these files. A packed model follows after a memory test.
+The first three files rebuild the model from the base checkpoint for the accuracy test below. `packed/` is the one to run.
 
 ## Bits
 
@@ -48,14 +49,27 @@ This first upload has no weights: the code quantizes the base checkpoint with th
 
 The intervals include 0: no difference from BF16 was shown. Camera layout and resolution differ from the base model's training data, so do not compare these numbers with NVIDIA's.
 
+## Memory and speed (RTX A5000, one trajectory, PyTorch capped at 6.5 GiB)
+
+| | |
+|---|---:|
+| peak memory (PyTorch) | 5.42 GiB |
+| whole process | 5.84 GiB |
+| time per request | 2.9 s |
+
+Run on 10 samples. The accuracy above was measured on the unpacked form, not on `packed/`.
+
 ## How to use
 ```bash
 huggingface-cli download mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed --local-dir mix
 huggingface-cli download nvidia/Alpamayo-1.5-10B --local-dir a15
+# run the packed model
+python -m a2b.compact demo --dir mix/packed --packs <your packs> --cap-gib 6.5
+# repeat the accuracy test
 python -m a2b.evaluate run --model a15 --packs <your packs> --cond w2 --low "$(cat mix/spec.txt)" \
     --awq mix/awq_scales.safetensors --lora mix/lora_step279.safetensors --out out.jsonl
 ```
-This command checks accuracy; it does not run in the small memory size. Only the weights are low-bit, the computation is still BF16, so it is not faster.
+The packed model needs the CUDA kernel built from `kernel/gemv_lowbit.cu`. Only the weights are low-bit, the computation is still BF16, so it is not faster.
 
 ## License
 Derived from NVIDIA's weights, under the OpenMDW License Agreement 1.1 (`LICENSE`, `NOTICE`). The LoRA and the scales were fitted on the Argoverse 2 Sensor train split, distributed under CC BY-NC-SA 4.0 ([terms](https://www.argoverse.org/about.html)): check those non-commercial terms before using or redistributing them. No Argoverse 2 data is included.
