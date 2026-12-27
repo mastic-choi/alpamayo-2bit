@@ -166,7 +166,11 @@ def _load(a: argparse.Namespace):
         from a2b.prune import install
 
         install(model, a.prune, a.keep)
-    if getattr(a, "a8", None):  # the merged LoRA sees the rounded inputs too: slightly worse than a kernel that keeps it apart
+    if getattr(a, "a8", None) and a.compact:  # the packed model really computes in integers
+        from a2b.kernel import use_int8
+
+        print(f"integer kernel: {use_int8(model, 'vision' in a.a8)} linears", flush=True)
+    elif getattr(a, "a8", None):  # the merged LoRA sees the rounded inputs too: slightly worse than a kernel that keeps it apart
         from a2b.quant import int8_inputs
 
         print(f"INT8 inputs: {int8_inputs(model, a.a8)} linears", flush=True)

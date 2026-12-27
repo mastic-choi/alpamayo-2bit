@@ -15,7 +15,7 @@ import torch.nn.functional as F
 @torch.no_grad()
 def _check(device="cuda"):
     from a2b.kernel import KernelLinear
-    from a2b.quant import QuantLinear
+    from a2b.quant import QuantLinear, round_int8
 
     # MLP, attention/vision with bias, vision fc2 (group 16), lm_head
     for bits, group, inp, out, bias in ((2, 32, 512, 96, False), (4, 128, 512, 96, False), (2, 32, 1152, 96, True),
@@ -28,6 +28,10 @@ def _check(device="cuda"):
             x = torch.randn(shape, device=device, dtype=torch.bfloat16)
             a, b = k(x).float(), q(x).float()
             assert a.shape == b.shape and (a - b).norm() / b.norm() < 1e-2, (bits, out, shape)
+            k.int8 = True
+            a, b = k(x).float(), (q(round_int8(x)) + q._add_lora(x, 0) - q._add_lora(round_int8(x), 0)).float()
+            k.int8 = False
+            assert a.shape == b.shape and (a - b).norm() / b.norm() < 2e-2, ("int8", bits, out, shape, float((a - b).norm() / b.norm()))
     print("kernel check ok", flush=True)
 
 

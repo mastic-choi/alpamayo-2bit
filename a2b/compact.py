@@ -106,9 +106,13 @@ def demo(a: argparse.Namespace) -> None:
     tl = _Timeline()
     tl.start()
     model = load(a.dir)
+    if a.int8:
+        from a2b.kernel import use_int8
+
+        print(f"integer kernel: {use_int8(model, a.int8 == 'all')} linears", flush=True)
     tl.phase = "idle"
     _mark_phases(model, tl)
-    rep = {"cap_gib": a.cap_gib, "prune": a.prune, "keep": a.keep if a.prune else 1.0,
+    rep = {"cap_gib": a.cap_gib, "int8": a.int8, "prune": a.prune, "keep": a.keep if a.prune else 1.0,
            "weights_gib": sum(t.numel() * t.element_size() for t in [*model.parameters(), *model.buffers()]) / gib,
            "load_peak_gib": torch.cuda.max_memory_allocated() / gib}
     print(json.dumps(rep), flush=True)
@@ -162,6 +166,7 @@ def main() -> None:
     d.add_argument("--cap-gib", type=float, default=6.5)
     d.add_argument("--prune", choices=["temporal", "random"])
     d.add_argument("--keep", type=float, default=0.5)
+    d.add_argument("--int8", choices=["llm", "all"], help="compute in integers (2/4-bit weight x INT8 input); all: the vision tower too")
     d.add_argument("--report")
     a = p.parse_args()
     save(a.model, a.low, a.lora, a.out, a.awq) if a.cmd == "save" else demo(a)
