@@ -1,0 +1,19 @@
+Alpamayo-1.5-10B-2bit-4bit-mixed
+
+Derived from nvidia/Alpamayo-1.5-10B, revision b12f967150b28ca76775aadc89a6dcc3140041bc
+  https://huggingface.co/nvidia/Alpamayo-1.5-10B
+and distributed under the OpenMDW License Agreement, version 1.1 (see LICENSE, a copy of the license file of
+the base model repository).
+
+Changes: weight-only quantization to 2 and 4 bits (spec.txt), AWQ scales and a LoRA adapter.
+
+Origin and notices kept from the base model:
+- Base model: NVIDIA Alpamayo 1.5 (10B), "Model weights: released under the OpenMDW-1.1 license" (its model card).
+- Alpamayo 1.5 is built on NVIDIA Cosmos-Reason2-8B (https://huggingface.co/nvidia/Cosmos-Reason2-8B).
+- The source code repository (https://github.com/NVlabs/alpamayo1.5, Apache-2.0) marks its files
+  "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved."
+- NVIDIA does not endorse this derivative.
+
+LoRA and AWQ scales were fitted on the Argoverse 2 Sensor Dataset, train split, (c) 2021 Argo AI, LLC,
+CC BY-NC-SA 4.0 (https://www.argoverse.org/about.html). No Argoverse 2 data is included here.
+Check the dataset terms before using or redistributing them.
