@@ -59,7 +59,7 @@ def parts(sizes: dict, out: Path) -> None:
 
 
 def tradeoff(sizes: dict, runs: Path, av2: Path, out: Path) -> None:
-    lora = 0.14
+    lora = 0.11
     size = lambda k: sum(sizes[k].values()) / GIB
     points = [("original (BF16)", size("bf16"), runs / "bf16.jsonl", MUTED, True),
               ("MLP 2-bit", size("w2"), runs / "w2.jsonl", MUTED, False),
@@ -110,17 +110,47 @@ def awq(runs: Path, out: Path) -> None:
     _save(fig, out / "awq_effect.png")
 
 
+def timeline(demo: dict, out: Path, requests: int = 3) -> None:
+    """Loading and the first requests of a2b.compact demo."""
+    tl = demo["timeline"]
+    starts = [i for i in range(1, len(tl)) if tl[i]["phase"] == "prefill" and tl[i - 1]["phase"] != "prefill"]
+    tl = tl[:starts[requests]] if len(starts) > requests else tl
+    t = [r["t"] for r in tl]
+    colors = {"load": "#e4e4e4", "prefill": "#ffe3a0", "decode": "#c9ecdf", "diffusion": "#cfe2f9"}
+    fig, ax = plt.subplots(figsize=(11, 5))
+    seen = set()
+    for i in range(len(tl) - 1):
+        ph = tl[i]["phase"]
+        if ph in colors:
+            ax.axvspan(t[i], t[i + 1], color=colors[ph], lw=0, label=None if ph in seen else ph)
+            seen.add(ph)
+    ax.plot(t, [r["allocated"] / GIB for r in tl], color=BLUE, lw=2.2, label="allocated")
+    ax.plot(t, [r["reserved"] / GIB for r in tl], color=INK, lw=1.4, ls="--", label="reserved")
+    ax.axhline(demo["cap_gib"], color=ORANGE, lw=2)
+    ax.text(t[0], demo["cap_gib"] + 0.08, f"limit {demo['cap_gib']:g} GiB", fontsize=13, color=INK)
+    ax.set(xlim=(t[0], t[-1]), ylim=(0, demo["cap_gib"] * 1.12))
+    ax.set_xlabel("time [s]", fontsize=13)
+    ax.set_ylabel("GPU memory [GiB]", fontsize=13)
+    ax.tick_params(labelsize=12)
+    ax.legend(loc="lower right", fontsize=12, ncol=3, framealpha=0.95)
+    ax.set_title(f"Loading and the first {requests} requests (RTX A5000)", fontsize=14)
+    ax.spines[["top", "right"]].set_visible(False)
+    _save(fig, out / "memory_timeline.png")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--runs", default="results/low_bits")
     p.add_argument("--av2", default="results/av2")
     p.add_argument("--sizes", default="results/weight_sizes.json")
+    p.add_argument("--demo", default="results/compact_mix/mix_int8.json", help="report of a2b.compact demo")
     p.add_argument("--out", default="figures")
     a = p.parse_args()
     sizes, out = json.loads(Path(a.sizes).read_text()), Path(a.out)
     parts(sizes, out)
     tradeoff(sizes, Path(a.runs), Path(a.av2), out)
     awq(Path(a.runs), out)
+    timeline(json.loads(Path(a.demo).read_text()), out)
 
 
 if __name__ == "__main__":

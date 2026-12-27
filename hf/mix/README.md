@@ -57,7 +57,7 @@ The intervals include 0: no difference from BF16 was shown. Camera layout and re
 | peak memory (PyTorch) | 5.42 GiB | 5.34 GiB |
 | whole process | 5.84 GiB | 5.80 GiB |
 | time per request | 2.87 s | 2.31 s |
-| time per request, 5 diffusion steps instead of 10 (accuracy not measured) | 2.53 s | 1.96 s |
+| time per request, 5 diffusion steps instead of 10 (1.986 m, +0.122 m [-0.012, 0.258] vs 10 steps) | 2.53 s | 1.96 s |
 
 Memory was measured over 10 samples. The original BF16 model takes 1.98 s on the same GPU, with a 21.5 GiB peak: this model saves memory, not time. The first two accuracy rows of this model were measured on the unpacked form.
 

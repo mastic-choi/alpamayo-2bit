@@ -17,10 +17,10 @@ if [ "$1" = smoke ]; then
 else
   LOW=$(cat runs/combo/spec.txt) || exit 1
   AWQ=$(cat runs/awq/use.txt 2>/dev/null)  # "--awq 파일" 또는 빈 값 (scripts/awq.sh)
-  LORA=runs/combo_prune/lora_step279.safetensors; MODE=$(cat runs/combo_prune/mode.txt)
-  [ -f $LORA ] || { echo "$(date) no pruned LoRA, using the healed one"; LORA=runs/combo/lora_step279.safetensors; MODE=${MODE:-temporal}; }
+  # 토큰 50% healing 은 주행 오차를 줄이지 못했다 (1.892 -> 2.031 m). 토큰 100% 로 healing 한 LoRA 를 그대로 쓴다.
+  LORA=runs/combo/lora_step279.safetensors; MODE=$(cat runs/combo_prune/mode.txt)
   [ -f $LORA ] || { echo "$(date) no LoRA"; exit 1; }
-  LORA="--lora $LORA"; D=compact/combo; R=results/compact; N=10
+  LORA="--lora $LORA"; D=compact/mix; R=results/compact; N=10
 fi
 $PY -c "from a2b.latency import _check; _check()"; rc=$?; echo "$(date) COMPACT kernel check rc=$rc"
 [ -f $D/compact.json ] || { $PY -u -m a2b.compact save --model $M --low "$LOW" $AWQ $LORA --out $D; rc=$?; echo "$(date) COMPACT save rc=$rc"; }
