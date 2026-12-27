@@ -17,7 +17,7 @@ tags:
 
 Low-bit version of [nvidia/Alpamayo-1.5-10B](https://huggingface.co/nvidia/Alpamayo-1.5-10B) (revision `b12f967150b28ca76775aadc89a6dcc3140041bc`): weights go from 20.6 GiB to about 4.35 GiB including the LoRA. **Not measured on a Jetson Orin yet.** Not for driving a real vehicle.
 
-Code (MIT): https://github.com/mastic-choi/alpamayo-2bit
+Code (MIT): https://github.com/mastic-choi/alpamayo-2bit (branch `low-bits`)
 
 ## Files
 
@@ -46,30 +46,32 @@ The first three files rebuild the model from the base checkpoint for the accurac
 | BF16 | 1.934 m | |
 | this model, without LoRA | 1.925 m | -0.008 [-0.264, 0.231] |
 | this model | 1.864 m | -0.070 [-0.278, 0.142] |
+| `packed/`, integer compute | 1.917 m | -0.017 [-0.239, 0.215] |
 
 The intervals include 0: no difference from BF16 was shown. Camera layout and resolution differ from the base model's training data, so do not compare these numbers with NVIDIA's.
 
 ## Memory and speed (RTX A5000, one trajectory, PyTorch capped at 6.5 GiB)
 
-| | |
-|---|---:|
-| peak memory (PyTorch) | 5.42 GiB |
-| whole process | 5.84 GiB |
-| time per request | 2.9 s |
+| | BF16 compute | integer compute (`--int8 llm`) |
+|---|---:|---:|
+| peak memory (PyTorch) | 5.42 GiB | 5.34 GiB |
+| whole process | 5.84 GiB | 5.80 GiB |
+| time per request | 2.87 s | 2.31 s |
+| time per request, 5 diffusion steps instead of 10 (accuracy not measured) | 2.53 s | 1.96 s |
 
-Run on 10 samples. The accuracy above was measured on the unpacked form, not on `packed/`.
+Memory was measured over 10 samples. The original BF16 model takes 1.98 s on the same GPU, with a 21.5 GiB peak: this model saves memory, not time. The first two accuracy rows of this model were measured on the unpacked form.
 
 ## How to use
 ```bash
 huggingface-cli download mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed --local-dir mix
 huggingface-cli download nvidia/Alpamayo-1.5-10B --local-dir a15
 # run the packed model
-python -m a2b.compact demo --dir mix/packed --packs <your packs> --cap-gib 6.5
+python -m a2b.compact demo --dir mix/packed --packs <your packs> --cap-gib 6.5 --int8 llm
 # repeat the accuracy test
 python -m a2b.evaluate run --model a15 --packs <your packs> --cond w2 --low "$(cat mix/spec.txt)" \
     --awq mix/awq_scales.safetensors --lora mix/lora_step279.safetensors --out out.jsonl
 ```
-The packed model needs the CUDA kernel built from `kernel/gemv_lowbit.cu`. Only the weights are low-bit, the computation is still BF16, so it is not faster.
+The packed model needs the CUDA kernel built from `kernel/gemv_lowbit.cu`. With `--int8 llm` the language model multiplies 2/4-bit weights by INT8 inputs (one scale per token); the LoRA, the vision encoder and the action expert stay in BF16. Without it everything is computed in BF16.
 
 ## License
 Derived from NVIDIA's weights, under the OpenMDW License Agreement 1.1 (`LICENSE`, `NOTICE`). The LoRA and the scales were fitted on the Argoverse 2 Sensor train split, distributed under CC BY-NC-SA 4.0 ([terms](https://www.argoverse.org/about.html)): check those non-commercial terms before using or redistributing them. No Argoverse 2 data is included.
