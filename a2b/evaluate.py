@@ -327,7 +327,10 @@ def summary(a: argparse.Namespace) -> None:
 
 def _gpu_mem_of_this_pid() -> int | None:
     import os
+    import shutil
 
+    if not shutil.which("nvidia-smi"):  # a Jetson may not have it: read tegrastats there
+        return None
     r = subprocess.run(
         ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
         capture_output=True, text=True,
