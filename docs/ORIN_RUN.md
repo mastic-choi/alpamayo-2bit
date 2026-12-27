@@ -23,7 +23,7 @@ nvcc --version
 python3.12 -m venv v && . v/bin/activate
 pip install torch torchvision --extra-index-url https://download.pytorch.org/whl/cu132
 python -c "import torch; print(torch.__version__, torch.cuda.get_arch_list()); print(torch.ones(2, device='cuda') * 2)"   # sm_87 이 있어야 한다
-pip install accelerate==1.12.0 transformers==4.57.1 av einops hydra-core hydra-colorlog pandas pillow scipy safetensors
+pip install accelerate==1.12.0 transformers==4.57.1 av einops hydra-core hydra-colorlog pandas pillow scipy==1.16.3 safetensors
 git clone https://github.com/NVlabs/alpamayo1.5 && git -C alpamayo1.5 checkout 36aeb4c5938cbc2eb2aed33b22434773da4ab639
 git clone -b low-bits https://github.com/mastic-choi/alpamayo-2bit && cd alpamayo-2bit
 export PYTHONPATH=$PWD:$PWD/../alpamayo1.5/src
