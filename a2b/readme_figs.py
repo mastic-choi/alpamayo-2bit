@@ -65,9 +65,7 @@ def tradeoff(sizes: dict, runs: Path, av2: Path, out: Path) -> None:
               ("MLP 2-bit", size("w2"), runs / "w2.jsonl", MUTED, False),
               ("MLP 2-bit, rest INT8", 7.77, av2 / "deploy_int8_lora.jsonl", MUTED, True),
               ("all 2-bit, plain rounding", size("all2"), runs / "w2_all2.jsonl", ORANGE, True)]
-    healed = load(runs / "combo_lora.jsonl")
-    points.append(("new mix, AWQ" + (" + healing" if healed else ""), size("combo") + (lora if healed else 0),
-                   runs / ("combo_lora.jsonl" if healed else "combo.jsonl"), BLUE, False))
+    points.append(("all 2-bit, AWQ + healing", size("all2") + lora, runs / "compact_all2.jsonl", BLUE, False))
     fig, ax = plt.subplots(figsize=(8.6, 4.4))
     for name, x, path, col, above in points:
         rows = load(path)
@@ -143,7 +141,7 @@ def main() -> None:
     p.add_argument("--runs", default="results/low_bits")
     p.add_argument("--av2", default="results/av2")
     p.add_argument("--sizes", default="results/weight_sizes.json")
-    p.add_argument("--demo", default="results/compact_mix/mix_int8.json", help="report of a2b.compact demo")
+    p.add_argument("--demo", default="results/compact_all2/full_int8.json", help="report of a2b.compact demo")
     p.add_argument("--out", default="figures")
     a = p.parse_args()
     sizes, out = json.loads(Path(a.sizes).read_text()), Path(a.out)

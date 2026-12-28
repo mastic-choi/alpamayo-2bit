@@ -1,0 +1,1715 @@
+{
+ "cap_gib": 6.5,
+ "int8": "llm",
+ "prune": null,
+ "keep": 1.0,
+ "weights_gib": 4.278016585856676,
+ "load_peak_gib": 4.932240009307861,
+ "samples": [
+  {
+   "clip_id": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "t0_us": 315969906549927,
+   "min_ade_6p4": 2.093366681188552,
+   "cot_fail": 0,
+   "cot": [
+    "Keep lane since the lane is clear ahead"
+   ],
+   "sec": 3.5034875869750977
+  },
+  {
+   "clip_id": "02a00399-3857-444e-8db3-a8f58489c394",
+   "t0_us": 315966073899927,
+   "min_ade_6p4": 2.903173848647647,
+   "cot_fail": 0,
+   "cot": [
+    "Yield to the cut-in vehicle since it is entering our right-turn path ahead"
+   ],
+   "sec": 2.829737424850464
+  },
+  {
+   "clip_id": "04994d08-156c-3018-9717-ba0e29be8153",
+   "t0_us": 315971491699927,
+   "min_ade_6p4": 3.6812459865964193,
+   "cot_fail": 0,
+   "cot": [
+    "Nudge left due to the stopped vehicle blocking the right side of our lane"
+   ],
+   "sec": 2.7605209350585938
+  },
+  {
+   "clip_id": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "t0_us": 315970827649927,
+   "min_ade_6p4": 1.9539569979647478,
+   "cot_fail": 0,
+   "cot": [
+    "Keep speed through the intersection since the traffic light is green"
+   ],
+   "sec": 2.575330972671509
+  },
+  {
+   "clip_id": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "t0_us": 315968124999927,
+   "min_ade_6p4": 0.9646092399164936,
+   "cot_fail": 0,
+   "cot": [
+    "Slow down to maintain distance to the slow lead vehicle ahead"
+   ],
+   "sec": 2.6047325134277344
+  },
+  {
+   "clip_id": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "t0_us": 315967860499927,
+   "min_ade_6p4": 0.9680509877220763,
+   "cot_fail": 0,
+   "cot": [
+    "Keep distance to the lead vehicle since it is directly ahead in our lane"
+   ],
+   "sec": 2.795712947845459
+  },
+  {
+   "clip_id": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "t0_us": 315968456049927,
+   "min_ade_6p4": 2.3923478852297837,
+   "cot_fail": 0,
+   "cot": [
+    "Keep distance to the lead vehicle since it is moving slowly ahead"
+   ],
+   "sec": 2.636005163192749
+  },
+  {
+   "clip_id": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "t0_us": 315968081999927,
+   "min_ade_6p4": 1.1195109858212655,
+   "cot_fail": 0,
+   "cot": [
+    "Nudge to the left to clear the stopped truck blocking the lane ahead"
+   ],
+   "sec": 2.7340455055236816
+  },
+  {
+   "clip_id": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "t0_us": 315966062599927,
+   "min_ade_6p4": 3.8257351023929203,
+   "cot_fail": 0,
+   "cot": [
+    "Adjust speed and keep safe distance due to the vehicle ahead"
+   ],
+   "sec": 2.6172077655792236
+  },
+  {
+   "clip_id": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "t0_us": 315970268899927,
+   "min_ade_6p4": 3.389899257595502,
+   "cot_fail": 0,
+   "cot": [
+    "Nudge left due to the van encroaching from the right into our lane"
+   ],
+   "sec": 2.875864267349243
+  }
+ ],
+ "peak_gib": 5.242688179016113,
+ "reserved_gib": 5.3984375,
+ "process_gib": 5.697265625,
+ "timeline": [
+  {
+   "t": 0.0010280609130859375,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 0.20169758796691895,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 0.4059455394744873,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 0.6066510677337646,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 0.8125479221343994,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 1.014054775238037,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 1.2144863605499268,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 1.4155073165893555,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 1.616180658340454,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 1.8170623779296875,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 2.017472267150879,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 2.218251943588257,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 2.4189388751983643,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 2.625279664993286,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 2.825692892074585,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 3.0262231826782227,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 3.2266125679016113,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 3.4270386695861816,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 3.6422367095947266,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 3.844691753387451,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 4.045102834701538,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 4.245508670806885,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 4.447643995285034,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 4.648187637329102,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 4.848609209060669,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 5.0494630336761475,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 5.24988865852356,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 5.4503092765808105,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 5.651758670806885,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 5.85251522064209,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 6.053059816360474,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 6.2543370723724365,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 6.454857349395752,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 6.655626058578491,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 6.94638991355896,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 7.3644492626190186,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 7.786013841629028,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 8.175945281982422,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 8.495514154434204,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 8.998714923858643,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 9.439148187637329,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 9.639838218688965,
+   "allocated": 0,
+   "reserved": 0,
+   "phase": "load"
+  },
+  {
+   "t": 9.840441942214966,
+   "allocated": 3429925376,
+   "reserved": 3441426432,
+   "phase": "load"
+  },
+  {
+   "t": 10.041040182113647,
+   "allocated": 4607130624,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 10.241585493087769,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 10.442163228988647,
+   "allocated": 4617354240,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 10.642821311950684,
+   "allocated": 4617354240,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 10.843441009521484,
+   "allocated": 4617354240,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 11.044019937515259,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 11.244673728942871,
+   "allocated": 4617354240,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 11.445414543151855,
+   "allocated": 4617354240,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 11.645905017852783,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 11.84674859046936,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 12.048503160476685,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 12.248973846435547,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 12.449439525604248,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 12.649939775466919,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 12.850430727005005,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 13.050922155380249,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 13.251412153244019,
+   "allocated": 4619713536,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 13.451895475387573,
+   "allocated": 4604771328,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 13.652350664138794,
+   "allocated": 4609268736,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 13.85275912284851,
+   "allocated": 4608343040,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 14.053761005401611,
+   "allocated": 4608211968,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 14.254197835922241,
+   "allocated": 4609268736,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 14.454686641693115,
+   "allocated": 4606098432,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 14.655319213867188,
+   "allocated": 4606098432,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 14.85588526725769,
+   "allocated": 4609268736,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 15.056429386138916,
+   "allocated": 4608343040,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 15.25692892074585,
+   "allocated": 4609268736,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 15.457436084747314,
+   "allocated": 4608343040,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 15.657922506332397,
+   "allocated": 4609268736,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 15.858688831329346,
+   "allocated": 4605565952,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 16.059335470199585,
+   "allocated": 4608343040,
+   "reserved": 4640997376,
+   "phase": "load"
+  },
+  {
+   "t": 16.260416269302368,
+   "allocated": 4763549696,
+   "reserved": 4766826496,
+   "phase": "load"
+  },
+  {
+   "t": 16.460962772369385,
+   "allocated": 4763549696,
+   "reserved": 4766826496,
+   "phase": "load"
+  },
+  {
+   "t": 16.661442279815674,
+   "allocated": 4763549696,
+   "reserved": 4766826496,
+   "phase": "load"
+  },
+  {
+   "t": 16.86194634437561,
+   "allocated": 4803277312,
+   "reserved": 4808769536,
+   "phase": "load"
+  },
+  {
+   "t": 17.062443733215332,
+   "allocated": 4803277312,
+   "reserved": 4808769536,
+   "phase": "load"
+  },
+  {
+   "t": 17.262951612472534,
+   "allocated": 4803277312,
+   "reserved": 4808769536,
+   "phase": "load"
+  },
+  {
+   "t": 17.463443517684937,
+   "allocated": 4803277312,
+   "reserved": 4808769536,
+   "phase": "load"
+  },
+  {
+   "t": 17.66395115852356,
+   "allocated": 4683702272,
+   "reserved": 4808769536,
+   "phase": "load"
+  },
+  {
+   "t": 17.864476919174194,
+   "allocated": 4609227776,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 18.06494665145874,
+   "allocated": 4609227776,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 18.265392065048218,
+   "allocated": 4608441344,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 18.466402769088745,
+   "allocated": 4606082048,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 18.667030572891235,
+   "allocated": 4609227776,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 18.867493391036987,
+   "allocated": 4609227776,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 19.06795859336853,
+   "allocated": 4606082048,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 19.268418550491333,
+   "allocated": 4606082048,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 19.46889853477478,
+   "allocated": 4605033472,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 19.669353485107422,
+   "allocated": 4609227776,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 19.87007427215576,
+   "allocated": 4604233728,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 20.070587635040283,
+   "allocated": 4605063168,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 20.271280765533447,
+   "allocated": 4605534720,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 20.47248125076294,
+   "allocated": 4606639104,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 20.688633918762207,
+   "allocated": 4605164544,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 20.88912272453308,
+   "allocated": 4617354240,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 21.089884757995605,
+   "allocated": 4605557760,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 21.29049301147461,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 21.49105405807495,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 21.69167184829712,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 21.892179012298584,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 22.092675924301147,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 22.29315972328186,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 22.493614196777344,
+   "allocated": 4610276352,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 22.6947603225708,
+   "allocated": 4619713536,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 22.895230293273926,
+   "allocated": 4619713536,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 23.095706462860107,
+   "allocated": 4619713536,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 23.296268701553345,
+   "allocated": 4619713536,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 23.4967622756958,
+   "allocated": 4617354240,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 23.697265625,
+   "allocated": 4617354240,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 23.89777159690857,
+   "allocated": 4617354240,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 24.098337411880493,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 24.298839569091797,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 24.499319314956665,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 24.69986605644226,
+   "allocated": 4632296448,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 24.938284873962402,
+   "allocated": 4607130624,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 25.139139652252197,
+   "allocated": 4603984896,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 25.339658975601196,
+   "allocated": 4603984896,
+   "reserved": 4810866688,
+   "phase": "load"
+  },
+  {
+   "t": 25.540170669555664,
+   "allocated": 4618437632,
+   "reserved": 4817158144,
+   "phase": "load"
+  },
+  {
+   "t": 25.740769147872925,
+   "allocated": 4658212352,
+   "reserved": 4659871744,
+   "phase": "load"
+  },
+  {
+   "t": 25.941382884979248,
+   "allocated": 5058048000,
+   "reserved": 5312086016,
+   "phase": "load"
+  },
+  {
+   "t": 26.142089366912842,
+   "allocated": 4596190720,
+   "reserved": 5366611968,
+   "phase": "load"
+  },
+  {
+   "t": 26.342633724212646,
+   "allocated": 4664526336,
+   "reserved": 4796186624,
+   "phase": "idle"
+  },
+  {
+   "t": 26.543188095092773,
+   "allocated": 4716397056,
+   "reserved": 4963958784,
+   "phase": "prefill"
+  },
+  {
+   "t": 26.745081663131714,
+   "allocated": 4815598592,
+   "reserved": 5068816384,
+   "phase": "prefill"
+  },
+  {
+   "t": 26.94552731513977,
+   "allocated": 4954174464,
+   "reserved": 5089787904,
+   "phase": "prefill"
+  },
+  {
+   "t": 27.14605140686035,
+   "allocated": 4912241664,
+   "reserved": 5362417664,
+   "phase": "prefill"
+  },
+  {
+   "t": 27.34659504890442,
+   "allocated": 4810257408,
+   "reserved": 5404360704,
+   "phase": "prefill"
+  },
+  {
+   "t": 27.54711413383484,
+   "allocated": 4895531008,
+   "reserved": 5425332224,
+   "phase": "prefill"
+  },
+  {
+   "t": 27.747644662857056,
+   "allocated": 5186200064,
+   "reserved": 5509218304,
+   "phase": "prefill"
+  },
+  {
+   "t": 27.94809651374817,
+   "allocated": 5253595136,
+   "reserved": 5656018944,
+   "phase": "prefill"
+  },
+  {
+   "t": 28.148516178131104,
+   "allocated": 5553021952,
+   "reserved": 5781848064,
+   "phase": "prefill"
+  },
+  {
+   "t": 28.349036931991577,
+   "allocated": 5130715136,
+   "reserved": 5783945216,
+   "phase": "prefill"
+  },
+  {
+   "t": 28.54948663711548,
+   "allocated": 5133133312,
+   "reserved": 5786042368,
+   "phase": "decode"
+  },
+  {
+   "t": 28.749984741210938,
+   "allocated": 5136133632,
+   "reserved": 5788139520,
+   "phase": "decode"
+  },
+  {
+   "t": 28.950430393218994,
+   "allocated": 5302816768,
+   "reserved": 5790236672,
+   "phase": "diffusion"
+  },
+  {
+   "t": 29.150919198989868,
+   "allocated": 5382492672,
+   "reserved": 5790236672,
+   "phase": "diffusion"
+  },
+  {
+   "t": 29.351400136947632,
+   "allocated": 5517758976,
+   "reserved": 5790236672,
+   "phase": "diffusion"
+  },
+  {
+   "t": 29.55182981491089,
+   "allocated": 5382492672,
+   "reserved": 5790236672,
+   "phase": "diffusion"
+  },
+  {
+   "t": 29.75299644470215,
+   "allocated": 4638226944,
+   "reserved": 5790236672,
+   "phase": "idle"
+  },
+  {
+   "t": 29.953472137451172,
+   "allocated": 4973087744,
+   "reserved": 5790236672,
+   "phase": "prefill"
+  },
+  {
+   "t": 30.153881788253784,
+   "allocated": 5020273664,
+   "reserved": 5790236672,
+   "phase": "prefill"
+  },
+  {
+   "t": 30.354339599609375,
+   "allocated": 5253825536,
+   "reserved": 5790236672,
+   "phase": "prefill"
+  },
+  {
+   "t": 30.554757833480835,
+   "allocated": 5363791360,
+   "reserved": 5790236672,
+   "phase": "prefill"
+  },
+  {
+   "t": 30.755207300186157,
+   "allocated": 5131005440,
+   "reserved": 5790236672,
+   "phase": "prefill"
+  },
+  {
+   "t": 30.955655574798584,
+   "allocated": 5132256256,
+   "reserved": 5790236672,
+   "phase": "decode"
+  },
+  {
+   "t": 31.156084299087524,
+   "allocated": 5134694912,
+   "reserved": 5790236672,
+   "phase": "decode"
+  },
+  {
+   "t": 31.356518983840942,
+   "allocated": 5137716224,
+   "reserved": 5790236672,
+   "phase": "decode"
+  },
+  {
+   "t": 31.55748963356018,
+   "allocated": 5140756992,
+   "reserved": 5792333824,
+   "phase": "decode"
+  },
+  {
+   "t": 31.757918119430542,
+   "allocated": 5143794176,
+   "reserved": 5794430976,
+   "phase": "decode"
+  },
+  {
+   "t": 31.95830726623535,
+   "allocated": 5389249024,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 32.15873837471008,
+   "allocated": 5441821184,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 32.35918831825256,
+   "allocated": 5390305792,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 32.55957818031311,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 32.76002287864685,
+   "allocated": 4949494784,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 32.96043038368225,
+   "allocated": 4996680704,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 33.160821199417114,
+   "allocated": 5062554624,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 33.36127233505249,
+   "allocated": 5405737984,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 33.56249928474426,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 33.76286458969116,
+   "allocated": 5132524544,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 33.96331167221069,
+   "allocated": 5134659584,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 34.16374158859253,
+   "allocated": 5137662464,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 34.36420965194702,
+   "allocated": 5140088832,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 34.564627170562744,
+   "allocated": 5143113728,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 34.7650408744812,
+   "allocated": 5414348800,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 34.965466022491455,
+   "allocated": 5427320832,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 35.165955543518066,
+   "allocated": 5388404736,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 35.36638689041138,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 35.566900968551636,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 35.76733684539795,
+   "allocated": 5020273664,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 35.967761754989624,
+   "allocated": 5200041472,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 36.16819429397583,
+   "allocated": 5262738944,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 36.36863875389099,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 36.569127321243286,
+   "allocated": 5132289024,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 36.76958870887756,
+   "allocated": 5135322112,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 36.970032930374146,
+   "allocated": 5137748480,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 37.170528173446655,
+   "allocated": 5222238720,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 37.37102460861206,
+   "allocated": 5385421824,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 37.5720739364624,
+   "allocated": 5383696896,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 37.77251648902893,
+   "allocated": 5401672704,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 37.97298264503479,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 38.17353129386902,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 38.37402367591858,
+   "allocated": 4866569216,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 38.57446551322937,
+   "allocated": 5250085888,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 38.7748863697052,
+   "allocated": 5288032256,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 38.97535490989685,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 39.17577075958252,
+   "allocated": 5133028352,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 39.37676286697388,
+   "allocated": 5135600128,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 39.57721495628357,
+   "allocated": 5137748480,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 39.77768850326538,
+   "allocated": 5155867136,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 39.97813868522644,
+   "allocated": 5384502784,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 40.17859411239624,
+   "allocated": 5384895488,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 40.379053831100464,
+   "allocated": 5522668544,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 40.57948279380798,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 40.779995918273926,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 40.980440855026245,
+   "allocated": 4887562752,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 41.18089485168457,
+   "allocated": 5161604096,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 41.38195729255676,
+   "allocated": 5224805376,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 41.58239197731018,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 41.78291153907776,
+   "allocated": 5132321792,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 41.98336958885193,
+   "allocated": 5135275520,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 42.183764934539795,
+   "allocated": 5137664512,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 42.38424205780029,
+   "allocated": 5140031488,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 42.58468198776245,
+   "allocated": 5172474368,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 42.78514909744263,
+   "allocated": 5388411904,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 42.98558306694031,
+   "allocated": 5420590080,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 43.18599820137024,
+   "allocated": 5388350464,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 43.3870644569397,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 43.58752965927124,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 43.78802680969238,
+   "allocated": 4793382400,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 43.98849368095398,
+   "allocated": 5187279872,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 44.1889705657959,
+   "allocated": 5464970240,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 44.38947510719299,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 44.58999228477478,
+   "allocated": 5132383744,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 44.790464639663696,
+   "allocated": 5135338496,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 44.99090790748596,
+   "allocated": 5137964032,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 45.19467091560364,
+   "allocated": 5140773376,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 45.39512920379639,
+   "allocated": 5385871360,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 45.5955696105957,
+   "allocated": 5385870848,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 45.79600667953491,
+   "allocated": 5386665472,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 45.996448040008545,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 46.19695544242859,
+   "allocated": 4949494784,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 46.3973822593689,
+   "allocated": 5020273664,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 46.59782314300537,
+   "allocated": 5079389184,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 46.798261404037476,
+   "allocated": 5418378240,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 46.998709201812744,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 47.19975996017456,
+   "allocated": 5132297216,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 47.40023350715637,
+   "allocated": 5134638080,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 47.60076069831848,
+   "allocated": 5137674752,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 47.80115342140198,
+   "allocated": 5140081152,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 48.00158739089966,
+   "allocated": 5285843456,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 48.20204830169678,
+   "allocated": 5421114368,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 48.402559995651245,
+   "allocated": 5388346368,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 48.603142738342285,
+   "allocated": 5524145152,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 48.803624629974365,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 49.004156827926636,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 49.20527696609497,
+   "allocated": 4845598208,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 49.40568947792053,
+   "allocated": 5132018688,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 49.606183767318726,
+   "allocated": 5393097728,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 49.80659461021423,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 50.00715661048889,
+   "allocated": 5133076480,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 50.20772385597229,
+   "allocated": 5135444992,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 50.40819239616394,
+   "allocated": 5138404864,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 50.60867881774902,
+   "allocated": 5228958208,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 50.80914783477783,
+   "allocated": 5393677312,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 51.00961995124817,
+   "allocated": 5419899904,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 51.21074151992798,
+   "allocated": 5520555008,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 51.41120719909668,
+   "allocated": 4638226944,
+   "reserved": 5796528128,
+   "phase": "idle"
+  },
+  {
+   "t": 51.611714363098145,
+   "allocated": 4973087744,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 51.81219530105591,
+   "allocated": 4832957952,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 52.01262450218201,
+   "allocated": 5136155648,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 52.213085889816284,
+   "allocated": 5351207936,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 52.41353487968445,
+   "allocated": 5131005440,
+   "reserved": 5796528128,
+   "phase": "prefill"
+  },
+  {
+   "t": 52.614033222198486,
+   "allocated": 5133055488,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 52.8144965171814,
+   "allocated": 5135392256,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 53.01559615135193,
+   "allocated": 5138392064,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 53.216023206710815,
+   "allocated": 5140802560,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 53.416470527648926,
+   "allocated": 5144047616,
+   "reserved": 5796528128,
+   "phase": "decode"
+  },
+  {
+   "t": 53.61693549156189,
+   "allocated": 5393181184,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 53.81738638877869,
+   "allocated": 5390232064,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  },
+  {
+   "t": 54.017884492874146,
+   "allocated": 5389117952,
+   "reserved": 5796528128,
+   "phase": "diffusion"
+  }
+ ],
+ "latency_ms": {
+  "total": 2308.26,
+  "vision": 360.19,
+  "prefill": 641.35,
+  "decode_per_token": 53.04,
+  "decode": 530.41,
+  "rest": 774.47,
+  "tokens": 10,
+  "cot": "Keep lane since the lane is clear ahead",
+  "peak_gib": 5.24
+ },
+ "latency_ms_5steps": {
+  "total": 1977.43,
+  "vision": 367.52,
+  "prefill": 646.18,
+  "decode_per_token": 54.01,
+  "decode": 540.05,
+  "rest": 417.06,
+  "tokens": 10,
+  "cot": "Keep lane since the lane is clear ahead",
+  "peak_gib": 5.24
+ }
+}

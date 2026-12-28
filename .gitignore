@@ -14,6 +14,9 @@ results/low_bits/*.jsonl
 !results/compact_mix/
 results/compact_mix/*
 !results/compact_mix/mix_int8.json
+!results/compact_all2/
+results/compact_all2/*
+!results/compact_all2/full_int8.json
 figures/*
 !figures/av2/
 !figures/README.md

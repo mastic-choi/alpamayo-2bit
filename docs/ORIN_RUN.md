@@ -2,7 +2,7 @@
 
 **이 순서는 아직 보드에서 확인하지 않았습니다.** RTX A5000(24GB)에서 PyTorch 메모리를 6.5 GiB로 제한해 돌린 것까지만 확인했습니다. 막히면 어느 단계에서 어떤 메시지가 나왔는지 알려 주세요.
 
-A5000 결과: 최대 5.34 GiB, 프로세스 전체 5.80 GiB, 요청당 2.31초. Orin은 이보다 훨씬 느릴 것으로 예상합니다.
+A5000 결과: 최대 5.24 GiB, 프로세스 전체 5.70 GiB, 요청당 2.31초. Orin은 이보다 훨씬 느릴 것으로 예상합니다.
 
 ## 1. 보드 준비
 
@@ -36,7 +36,7 @@ python -c "from a2b.latency import _check; _check()"   # "kernel check ok"
 ## 3. 모델과 장면
 
 ```bash
-hf download mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed --include "packed/*" --local-dir mix
+hf download mastic-choi/Alpamayo-1.5-10B-2bit --include "packed/*" --local-dir all2
 ```
 
 장면 파일(`*.safetensors`, 1개 약 35 MB)은 따로 받아 `packs/`에 넣습니다. Argoverse 2 영상이 들어 있어 공개로 올리지 않습니다.
@@ -48,9 +48,9 @@ hf download mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed --include "packed/*" --
 ```bash
 sudo jetson_clocks
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_OFFLINE=1
-python -m a2b.compact demo --dir mix/packed --packs packs --n 1 --cap-gib 6.5 --int8 llm --report orin.json
+python -m a2b.compact demo --dir all2/packed --packs packs --n 1 --cap-gib 6.5 --int8 llm --report orin.json
 ```
 
-메모리가 조금 부족하면 전체 2-bit 모델 `mastic-choi/Alpamayo-1.5-10B-2bit`를 같은 방법으로 받아 씁니다(A5000에서 최대 5.24 GiB, 1.913 m, 2.31초). 그래도 부족하면 `--prune random`을 붙입니다. 이미지 토큰의 50%만 씁니다(A5000에서 2.31초 → 1.93초, 최대 5.34 → 5.04 GiB). 평균 오차는 1.917 → 2.005 m로 늘었고, 100장면으로는 우연과 구분되지 않습니다.
+메모리가 부족하면 `--prune random`을 붙입니다. 이미지 토큰의 50%만 씁니다. 이 모델로는 재지 않았고, vision만 4-bit인 모델로 잰 결과가 있습니다(A5000에서 2.31초 → 1.93초, 최대 5.34 → 5.04 GiB). 평균 오차는 1.917 → 2.005 m로 늘었고, 100장면으로는 우연과 구분되지 않습니다.
 
 돌려줄 것: `orin.json`, `tegrastats.log`, 전력 모드, JetPack 버전. `orin.json`의 `latency_ms`가 단계별 시간이고, 보드에 `nvidia-smi`가 없으면 `process_gib`는 비어 있습니다.
