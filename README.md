@@ -35,8 +35,11 @@
 | **위 모델을 실제 저장 형식 + 정수 계산으로** | **4.36 GiB** | **1.917 m** | **−0.017 [−0.244, +0.218]** |
 | 전체 2-bit, AWQ 없음 | 4.16 GiB | 2.977 m | +1.044 [+0.645, +1.463] |
 | 전체 2-bit, AWQ | 4.16 GiB | 1.966 m | +0.032 [−0.321, +0.408] |
+| 전체 2-bit, AWQ + healing | 4.27 GiB | 1.860 m | −0.074 [−0.292, +0.136] |
+| 위 모델을 정수 계산으로 | 4.27 GiB | 1.913 m | −0.021 [−0.248, +0.196] |
 
 - 원본도 난수 시드만 바꾸면 0.11 m 달라집니다. 그래서 0.1 m 안팎의 차이로는 순서를 가릴 수 없습니다. 새 조합이 원본보다 **낫다는 뜻이 아니라** 100장면에서 차이가 보이지 않았다는 뜻입니다.
+- vision까지 2-bit로 내린 전체 2-bit도 healing 뒤에는 새 조합과 차이가 보이지 않았습니다(−0.004 m [−0.180, +0.163]). 크기는 0.09 GiB 작습니다.
 - 카메라 배치와 해상도가 모델의 학습 데이터와 달라, 이 값을 NVIDIA 공식 값과 비교할 수는 없습니다.
 
 ### Where the weights are
@@ -47,7 +50,7 @@
 ### What AWQ fixes
 <img src="figures/awq_effect.png" width="100%">
 
-MLP를 2-bit로 둔 채 한 부분씩 2-bit로 더 내린 결과입니다. attention의 손상은 AWQ로 사라졌고, vision은 AWQ를 써도 평균 0.33 m 나빠서 4-bit로 두었습니다.
+MLP를 2-bit로 둔 채 한 부분씩 2-bit로 더 내린 결과입니다. attention의 손상은 AWQ로 사라졌고, vision은 AWQ를 써도 평균 0.33 m 나빠서 새 조합에서는 4-bit로 두었습니다.
 
 손상된 모델은 경로가 오른쪽으로 치우쳤습니다. 무작위 30장면을 좌우로 뒤집어 장면의 영향을 빼고, 3초 뒤 위치가 모델 때문에 밀린 거리를 쟀습니다.
 
@@ -73,6 +76,7 @@ RTX A5000, 장면 1개, 후보 1개, 추론 텍스트 10 token입니다.
 | 원본 (BF16) | 1.98 s | 292 ms | 706 ms | 43 ms | 548 ms | 21.5 GiB |
 | 새 조합, BF16 계산 | 2.87 s | 356 ms | 824 ms | 91 ms | 776 ms | 5.42 GiB |
 | **새 조합, 정수 계산** | **2.31 s** | 361 ms | 653 ms | 52 ms | 778 ms | **5.34 GiB** |
+| 전체 2-bit, 정수 계산 | 2.31 s | 360 ms | 641 ms | 53 ms | 774 ms | 5.24 GiB |
 
 줄어든 것은 메모리이고, 속도는 아직 원본보다 느립니다. 더 줄이려고 해 본 것은 다음과 같습니다.
 
@@ -117,7 +121,7 @@ RTX A5000, 장면 1개, 후보 1개, 추론 텍스트 10 token입니다.
 | 모델 | 내용 | 공개 |
 |---|---|---|
 | **새 조합 (2-bit + 4-bit)** | **Orin 8GB용 권장.** 실제 저장 형식 4.36 GiB, 원본 weight 불필요 | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-2bit-4bit-mixed) |
-| 전체 2-bit | 새 조합에서 vision까지 2-bit | healing 뒤 공개 예정 |
+| 전체 2-bit | 새 조합에서 vision까지 2-bit. 4.27 GiB, 정확도와 속도는 새 조합과 비슷 | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-2bit) |
 | `deploy_int8` | 16GB GPU용. MLP 2-bit/4-bit + 나머지 INT8, 7.77 GiB, 1.973 m | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-W2-INT8) |
 | `w2` + LoRA, `deploy_mixed` | MLP 2-bit와 회복 LoRA | [공개](https://huggingface.co/mastic-choi/Alpamayo-1.5-10B-W2-LoRA-AV2) |
 
